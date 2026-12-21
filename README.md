@@ -85,6 +85,37 @@ Perintah bot contoh (awalan `!`, `/`, atau tanpa awalan):
 - Hanya balok `dasar` (Perintah Dasar: baca perintah + balas pesan).
 - Tidak ada Jaga Grup, Musik, SQLite, tombol interaktif, ikon/gambar kustom, pasang-lepas balok saat runtime, atau target Linux/HP.
 - Semua rakitan ke `target-bersama/`; jangan buat `target/` di folder bot.
+- Lihat `## Mencoba bot musik (roadmap v1.0)` untuk rencana mencoba bot musik saat dukungan v1.0 dibuat.
+
+## Mencoba bot musik (roadmap v1.0)
+
+BotSmith **v0.1 belum punya balok musik**. `balok-musik` ada di roadmap **v1.0** dan tidak boleh dibangun di v0.1. Bagian ini menjelaskan langkah persiapan yang boleh dilakukan sekarang dan alur yang berlaku setelah dukungan v1.0 ada.
+
+1. **Siapkan rangka bot.** Salin `bot-saya/bot-pertama/` ke `bot-saya/<nama-bot-musik>/`, sesuaikan `name` di `Cargo.toml` bot, dan tambahkan path-nya ke `members` root `Cargo.toml` bila perlu.
+2. **Isi rencana.** Tulis `PLAN.md` (kategori Musik, balok `musik`, usulan dependensi baru seperti `songbird`, dan alat suara luar seperti `ffmpeg`/`yt-dlp` bila diperlukan), `PRD.md`, dan `DESIGN.md`. Front matter `PLAN.md` dimulai dengan:
+
+```yaml
+---
+status: draf
+approved_by: ""
+approved_at: ""
+---
+```
+
+3. **Minta persetujuan pemilik.** Pemilik proyek mengubah `status` menjadi `disetujui`, mengisi `approved_by` + `approved_at`, dan menyetujui setiap dependensi baru (`songbird`, alat suara luar). Agen dilarang menetapkan persetujuan.
+4. **Tunggu dukungan v1.0.** `rakit` v0.1 hanya menerima `balok = ["dasar"]`; bot musik belum bisa dirakit lewat MCP sampai `mesin-rust/balok-musik/` dan `rakit` yang menerima `musik` dibuat lewat rencana v1.0 yang disetujui. Jangan bypass gate atau memakai `cargo build` langsung untuk artefak bot.
+5. **Alur setelah dukungan v1.0 ada.** Panggil MCP berurutan:
+
+```text
+jaga_env({ bot })
+rakit({ bot, balok: ["musik"] })
+satpam({ bot })
+uji({ bot, mode: "tiruan" })
+uji({ bot, mode: "asli" })
+```
+
+6. **Siapkan Discord Developer Portal.** Taruh token di `bot-saya/<bot>/.env`, aktifkan **Message Content Intent** di tab **Bot**, dan undang bot ke server dengan izin **Connect** + **Speak** (izin server lainnya adalah keputusan pemilik server).
+7. **Ingat batas izin.** Balok Musik hanya boleh masuk ruang suara dan memutar audio; dilarang mengelola pesan, mengatur anggota, atau mengubah pengaturan server. Aturan `.env` dan aturan keras agen tetap berlaku; lihat `AGENTS.md` bagian `Bot musik (roadmap v1.0)`.
 
 ## Keamanan
 
@@ -98,6 +129,7 @@ Perintah bot contoh (awalan `!`, `/`, atau tanpa awalan):
 ```text
 botsmith/
 ├── .cargo/config.toml          # target-dir = "target-bersama"
+├── .github/                    # workflow CI
 ├── .omp/                       # config guard, mcp.json, 4 skills
 ├── mesin-rust/
 │   ├── inti/                   # Kartu, KodeError, GerbangDiscord
@@ -108,6 +140,7 @@ botsmith/
 ├── arsip/                      # transkrip grill + arsip/kolaborasi (arsip, bukan aturan)
 ├── AGENTS.md
 ├── Ekosistem Bot Rust.md       # spesifikasi kanonik v0.1
+├── SECURITY.md
 └── README.md
 ```
 
