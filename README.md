@@ -2,7 +2,7 @@
 
 Bengkel untuk developer lepas yang membangun bot Discord dengan Rust. BotSmith menyediakan aturan AI, satu aplikasi MCP, kerangka Rust, dan rangka awal bot supaya bot tetap ringan, cepat, aman, dan rapi.
 
-Versi aktif: **v0.1** (Windows). v0.2 dan v1.0 hanya roadmap.
+Versi aktif: **v0.1** (Windows). v0.2 dan v1.0 hanya roadmap; rincian ada di Ekosistem Bot Rust.md bagian Roadmap.
 
 ## Isi bengkel
 

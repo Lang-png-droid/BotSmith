@@ -421,14 +421,53 @@ Status verifikasi terukur saat ini: `rakit` MCP berhasil (artefak `target-bersam
 
 ## Roadmap
 
-- **v0.2:** `mesin-rust/balok-jaga-grup/`, penyimpanan `SQLite` (`data.sqlite`), tombol interaktif yang otomatis nonaktif saat waktu habis atau bot nyala ulang.
-- **v1.0:** `mesin-rust/balok-musik/`, cek alat suara luar saat nyala, tes file lagu mini (< 50 KB), ikon dan gambar buatan sendiri berukuran kecil dengan cadangan emoji.
+Roadmap bukan izin untuk membangun fitur tersebut di v0.1. Versi aktif tetap v0.1 sampai rencana versi berikutnya disetujui pemilik. Urutan versi setelah v0.1 adalah v0.2 lalu v1.0; tidak ada versi perantara lain yang ditetapkan.
 
-### Rencana v0.2 (belum aktif)
+### v0.2 — Jaga Grup, data, tombol (belum aktif)
 
-- Tambah `mesin-rust/balok-jaga-grup/` (hapus pesan pelanggar, peringatan, tendang/blokir anggota; tanpa hapus saluran utama, atur peran pemilik, atau ubah pengaturan inti server).
-- Tambah penyimpanan `SQLite` (`data.sqlite`); dependensi `rusqlite` perlu persetujuan pemilik sebelum ditambahkan.
-- Tambah tombol interaktif yang otomatis mati saat waktu habis atau bot nyala ulang.
-- v0.2 belum boleh dibangun di v0.1; mulai hanya setelah rencana v0.2 disetujui pemilik.
+Tujuan: membuktikan bot bisa menyimpan data dan mengatur tombol dengan aman.
 
-Roadmap bukan izin untuk membangun fitur tersebut di v0.1.
+Cakupan:
+- `mesin-rust/balok-jaga-grup/`: menghapus pesan pelanggar, memberi peringatan, mengeluarkan/memblokir anggota. Dilarang: menghapus saluran utama, mengatur peran pemilik, mengubah pengaturan inti server.
+- Penyimpanan `SQLite` (`data.sqlite`); dependensi `rusqlite` wajib disetujui pemilik sebelum ditambahkan.
+- Tombol interaktif yang otomatis nonaktif saat waktu habis atau bot nyala ulang.
+- MCP: `rakit` diperluas untuk menerima balok `jaga-grup` (detail kombinasi ditetapkan di rencana v0.2); `satpam` memeriksa izin balok Jaga Grup sesuai tabel batas izin; `uji` mencakup uji tiruan jaga-grup dan SQLite.
+
+Prasyarat mulai:
+- Rencana v0.2 disetujui pemilik.
+- Dependensi `rusqlite` disetujui pemilik.
+
+Kriteria selesai:
+- Bot dengan balok Jaga Grup lulus `rakit`, `satpam`, `uji(tiruan)`, dan `uji(asli)`.
+- `data.sqlite` terbaca dan tertulis; tombol mati setelah waktu habis atau bot nyala ulang.
+- `cargo audit --deny warnings` lulus.
+
+### v1.0 — Musik, suara, ikon (belum aktif)
+
+Tujuan: ekosistem lengkap untuk 3 kategori utama (Perintah Dasar, Jaga Grup, Musik).
+
+Cakupan:
+- `mesin-rust/balok-musik/`: masuk ruang suara dan memutar audio. Dilarang: mengelola pesan, mengatur anggota, mengubah pengaturan server.
+- Cek alat suara luar saat nyala; dependensi `songbird` dan alat suara luar (`ffmpeg`/`yt-dlp` bila perlu) wajib disetujui pemilik sebelum ditambahkan.
+- Tes file lagu mini (< 50 KB).
+- Ikon dan gambar buatan sendiri berukuran kecil dengan cadangan emoji.
+- MCP: `rakit` diperluas untuk menerima balok `musik` (detail kombinasi ditetapkan di rencana v1.0); `satpam` memeriksa izin balok Musik sesuai tabel batas izin; `uji` mencakup uji tiruan musik dan uji asli.
+
+Prasyarat mulai:
+- v0.2 selesai (kriteria selesai terpenuhi).
+- Rencana v1.0 disetujui pemilik.
+- Dependensi `songbird` dan alat suara luar disetujui pemilik.
+
+Kriteria selesai:
+- Bot musik lulus `rakit`, `satpam`, `uji(tiruan)`, dan `uji(asli)`; masuk ruang suara dan memutar audio di server tes.
+- Alat suara luar yang hilang saat nyala menghasilkan kode error yang jelas, bukan crash.
+- Tes file lagu mini (< 50 KB) lulus; ikon/gambar kecil dan cadangan emoji berfungsi.
+- `cargo audit --deny warnings` lulus.
+
+### Urutan pengerjaan
+
+1. v0.1 selesai dan tetap aktif.
+2. v0.2: rencana disetujui → `rusqlite` disetujui → implementasi `balok-jaga-grup`, SQLite, tombol → MCP `rakit`/`satpam`/`uji` diperbarui → verifikasi → v0.2 aktif.
+3. v1.0: rencana disetujui → `songbird` + alat suara luar disetujui → implementasi `balok-musik`, cek alat suara, tes file lagu mini, ikon/gambar → MCP diperbarui → verifikasi → v1.0 aktif.
+
+Gate tetap berlaku untuk setiap versi: pemilik menyetujui rencana dan dependensi baru; semua build lewat `rakit`; `satpam` sebelum `uji`; `uji(asli)` hanya setelah `satpam` dan `uji(tiruan)` lulus; agen dilarang menetapkan `status` menjadi `disetujui`.
