@@ -1,4 +1,4 @@
-//! Satu server MCP stdio untuk BotSmith v0.3: rakit, satpam, uji, jaga_env.
+//! Satu server MCP stdio untuk BotSmith v0.4: rakit, satpam, uji, jaga_env.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -558,6 +558,7 @@ fn kode_dari_stderr(teks: &str) -> &'static str {
         ("DISCORD_TOKEN belum diatur", "E-TOKEN-KOSONG"),
         ("Gagal menyiapkan klien Discord", "E-KLIEN"),
         ("Klien Discord berhenti", "E-GATEWAY"),
+        ("Konfigurasi staff tidak valid", "E-KONFIG"),
     ] {
         if teks.contains(pola) {
             return kode;
@@ -997,6 +998,10 @@ mod tests {
             "E-KLIEN"
         );
         assert_eq!(kode_dari_stderr("Klien Discord berhenti"), "E-GATEWAY");
+        assert_eq!(
+            kode_dari_stderr("Kode: E-0007 — Konfigurasi staff tidak valid"),
+            "E-KONFIG"
+        );
         assert_eq!(kode_dari_stderr("panik lain"), "E-PENANDA");
         assert_eq!(kode_dari_stderr(""), "E-PENANDA");
         assert_eq!(

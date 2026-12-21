@@ -1,0 +1,4 @@
+# Salin ke config.toml lalu isi ID peran staf server Discord.
+# config.toml diabaikan git; jangan taruh token di sini.
+[[staff]]
+id = "123456789012345678"

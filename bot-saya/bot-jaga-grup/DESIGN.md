@@ -29,6 +29,8 @@ Angka batas kartu dan tombol wajib sama dengan `mesin-rust/inti/src/kartu.rs`.
 
 Masa aktif 300 detik; sapuan tiap 30 detik. Saat habis atau restart, kartu diubah dengan tombol nonaktif. Tidak ada ID Discord mentah di `custom_id`.
 
+Aturan kepemilikan aksi: hanya staf (peran dari `config.toml`) atau pemilik server yang boleh menekan tombol moderasi. Pelapor hanya boleh membuat laporan dan tidak boleh menekan tombol pada laporannya sendiri; tombol yang ditekan pihak lain ditolak dengan `E-0006`.
+
 ## Warna
 
 | Makna | Hex |
@@ -42,6 +44,8 @@ Masa aktif 300 detik; sapuan tiap 30 detik. Saat habis atau restart, kartu diuba
 
 `bot-saya/bot-jaga-grup/data.sqlite` berisi tabel `panel` dan `peringatan`, diabaikan git.
 
+`bot-saya/bot-jaga-grup/config.toml` adalah data konfigurasi non-rahasia (diabaikan git), berisi satu atau lebih tabel `[[staff]]` dengan `id = "<role_id>"`. Contoh yang di-commit: `config.toml.example`. Tidak ada token atau rahasia di file ini.
+
 ## Format error
 
-`E-0004` SQLite, `E-0005` gerbang tidak didukung, `E-0006` laporan/tombol ditolak. Detail mentah hanya di log lokal ter-redaksi.
+`E-0004` SQLite, `E-0005` gerbang tidak didukung, `E-0006` laporan/tombol ditolak, `E-0007` konfigurasi staff tidak valid (bot menolak nyala bila `config.toml` hilang/tidak valid saat fitur `jaga-grup` aktif; pesan `Konfigurasi staff tidak valid`). Detail mentah hanya di log lokal ter-redaksi.

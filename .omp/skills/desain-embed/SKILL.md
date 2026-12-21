@@ -27,7 +27,7 @@ Batas hard Discord: title 256, description 4096, field name 256, field value 102
 
 ## Warna
 
-- Tema bot: `#5865F2` — dikunci tetap untuk semua bot di v0.2/v0.3, bukan konfigurasi per bot
+- Tema bot: `#5865F2` — dikunci tetap untuk semua bot di v0.2–v0.4, bukan konfigurasi per bot
 - Berhasil: `#57F287`
 - Hati-hati: `#FEE75C`
 - Gagal: `#ED4245`
@@ -36,12 +36,13 @@ Warna tanda dikunci tetap; bot hanya mengganti warna tema.
 
 ## Kartu error
 
-- Tampilkan `Kode: E-NNNN` + pesan maksimal 80 karakter: `E-0001` kirim/ubah pesan, `E-0004` SQLite, `E-0005` gerbang tidak didukung, `E-0006` laporan/tombol ditolak.
+- Tampilkan `Kode: E-NNNN` + pesan maksimal 80 karakter: `E-0001` kirim/ubah pesan, `E-0004` SQLite, `E-0005` gerbang tidak didukung, `E-0006` laporan/tombol ditolak, `E-0007` konfigurasi staff tidak valid (`Konfigurasi staff tidak valid`).
 - Detail mentah ke `%LOCALAPPDATA%/BotSmith/logs/<bot>.log` setelah token/password di-redaksi.
 - Detail mentah **tidak pernah** masuk embed atau balasan MCP.
 
-## v0.3
+## v0.4
 
 - Emoji biasa opsional (boleh dipakai, bukan wajib). Tidak ada ikon/gambar kustom.
 - Tombol interaktif diizinkan: maksimal 5 per kartu, label maksimal 80, `custom_id` maksimal 100. Tombol mati setelah 300 detik atau saat bot nyala ulang.
+- Tombol moderasi Jaga Grup hanya untuk staf (peran dari `config.toml`) atau pemilik server; pelapor tidak boleh menekan tombol pada laporannya sendiri.
 - Jangan membuat susunan kartu baru per perintah; jangan mengubah angka batas di tempat lain.

@@ -15,7 +15,6 @@ fn konteks(balasan: Option<(&str, &str)>) -> KonteksPesan {
         guild: "guild-1".into(),
         kanal: "kanal-1".into(),
         pengirim: "pelapor-1".into(),
-        moderator: false,
         balasan: balasan.map(|(pesan, pengirim)| botsmith_jaga_grup::Balasan {
             pesan: pesan.into(),
             pengirim: pengirim.into(),
@@ -37,14 +36,19 @@ fn panel_baru(berlaku_sampai: i64) -> PanelBaru {
     }
 }
 
-fn interaksi(custom_id: &str, pengguna: &str, moderator: bool, sekarang: i64) -> InteraksiTombol {
+fn interaksi(
+    custom_id: &str,
+    pengguna: &str,
+    pemilik_aksi: bool,
+    sekarang: i64,
+) -> InteraksiTombol {
     InteraksiTombol {
         custom_id: custom_id.into(),
         guild: "guild-1".into(),
         kanal: "kanal-1".into(),
         pesan: "pesan-kartu-1".into(),
         pengguna: pengguna.into(),
-        moderator,
+        pemilik_aksi,
         sekarang,
     }
 }
@@ -124,12 +128,26 @@ fn lapor_tanpa_balasan_ditolak() {
 }
 
 #[test]
-fn tombol_pemohon_dan_moderator() {
+fn tombol_hanya_pemilik_aksi() {
     let gerbang = GerbangTiruan::baru();
     let simpanan = Simpanan::dalam_memori("uji-jaga-grup").unwrap();
     let id = simpanan.buat_panel(&panel_baru(1_000)).unwrap();
-
     let id_str = format!("jg:{id}:peringatkan");
+
+    // pelapor sendiri tidak lagi dikecualikan
+    let pelapor = tangani_tombol(
+        &gerbang,
+        &simpanan,
+        &interaksi(&id_str, "pelapor-1", false, 900),
+    )
+    .unwrap();
+    let HasilTombol::Ditolak { kartu } = pelapor else {
+        panic!("pelapor harus ditolak");
+    };
+    assert_eq!(kartu.judul, "Kode: E-0006");
+    assert_eq!(simpanan.panel(id).unwrap().unwrap().status, STATUS_AKTIF);
+    assert_eq!(gerbang.jumlah(), 0);
+
     let ditolak = tangani_tombol(
         &gerbang,
         &simpanan,
@@ -143,24 +161,35 @@ fn tombol_pemohon_dan_moderator() {
     assert_eq!(simpanan.panel(id).unwrap().unwrap().status, STATUS_AKTIF);
     assert_eq!(gerbang.jumlah(), 0);
 
-    let pelapor = tangani_tombol(
+    let staf = tangani_tombol(
         &gerbang,
         &simpanan,
-        &interaksi(&id_str, "pelapor-1", false, 900),
+        &interaksi(&id_str, "staf-1", true, 900),
     )
     .unwrap();
-    assert!(matches!(pelapor, HasilTombol::Selesai { .. }));
+    assert!(matches!(staf, HasilTombol::Selesai { .. }));
     assert_eq!(simpanan.panel(id).unwrap().unwrap().status, STATUS_SELESAI);
+}
 
-    let id_mod = simpanan.buat_panel(&panel_baru(1_000)).unwrap();
-    let id_mod_str = format!("jg:{id_mod}:peringatkan");
-    let moderator = tangani_tombol(
-        &gerbang,
-        &simpanan,
-        &interaksi(&id_mod_str, "moderator-1", true, 900),
-    )
-    .unwrap();
-    assert!(matches!(moderator, HasilTombol::Selesai { .. }));
+#[test]
+fn pelapor_tidak_dapat_menekan_aksi_moderasi() {
+    let gerbang = GerbangTiruan::baru();
+    let simpanan = Simpanan::dalam_memori("uji-jaga-grup").unwrap();
+    for aksi in ["hapus", "tendang", "blokir"] {
+        let id = simpanan.buat_panel(&panel_baru(1_000)).unwrap();
+        let hasil = tangani_tombol(
+            &gerbang,
+            &simpanan,
+            &interaksi(&format!("jg:{id}:{aksi}"), "pelapor-1", false, 900),
+        )
+        .unwrap();
+        let HasilTombol::Ditolak { kartu } = hasil else {
+            panic!("{aksi} harus ditolak untuk pelapor");
+        };
+        assert_eq!(kartu.judul, "Kode: E-0006");
+        assert_eq!(simpanan.panel(id).unwrap().unwrap().status, STATUS_AKTIF);
+    }
+    assert_eq!(gerbang.jumlah(), 0);
 }
 
 #[test]
@@ -172,7 +201,7 @@ fn tombol_kedaluwarsa_dan_sapuan() {
     let hasil = tangani_tombol(
         &gerbang,
         &simpanan,
-        &interaksi(&id_str, "pelapor-1", false, 900),
+        &interaksi(&id_str, "staf-1", true, 900),
     )
     .unwrap();
     let HasilTombol::Ditolak { kartu } = hasil else {
@@ -334,7 +363,7 @@ fn tombol_tidak_dapat_ditekan_dua_kali() {
     let pertama = tangani_tombol(
         &gerbang,
         &simpanan,
-        &interaksi(&id_str, "pelapor-1", false, 900),
+        &interaksi(&id_str, "staf-1", true, 900),
     )
     .unwrap();
     assert!(matches!(pertama, HasilTombol::Selesai { .. }));
@@ -342,7 +371,7 @@ fn tombol_tidak_dapat_ditekan_dua_kali() {
     let kedua = tangani_tombol(
         &gerbang,
         &simpanan,
-        &interaksi(&id_str, "pelapor-1", false, 900),
+        &interaksi(&id_str, "staf-1", true, 900),
     )
     .unwrap();
     let HasilTombol::Ditolak { kartu } = kedua else {
@@ -366,7 +395,7 @@ fn aksi_moderation() {
     let hasil = tangani_tombol(
         &gerbang,
         &simpanan,
-        &interaksi(&format!("jg:{id}:peringatkan"), "pelapor-1", false, 900),
+        &interaksi(&format!("jg:{id}:peringatkan"), "staf-1", true, 900),
     )
     .unwrap();
     let HasilTombol::Selesai { kartu } = hasil else {
@@ -384,7 +413,7 @@ fn aksi_moderation() {
     let hasil = tangani_tombol(
         &gerbang,
         &simpanan,
-        &interaksi(&format!("jg:{id}:hapus"), "pelapor-1", false, 900),
+        &interaksi(&format!("jg:{id}:hapus"), "staf-1", true, 900),
     )
     .unwrap();
     assert!(matches!(hasil, HasilTombol::Selesai { .. }));
@@ -399,7 +428,7 @@ fn aksi_moderation() {
     let hasil = tangani_tombol(
         &gerbang,
         &simpanan,
-        &interaksi(&format!("jg:{id}:tendang"), "pelapor-1", false, 900),
+        &interaksi(&format!("jg:{id}:tendang"), "staf-1", true, 900),
     )
     .unwrap();
     assert!(matches!(hasil, HasilTombol::Selesai { .. }));
@@ -414,7 +443,7 @@ fn aksi_moderation() {
     let hasil = tangani_tombol(
         &gerbang,
         &simpanan,
-        &interaksi(&format!("jg:{id}:blokir"), "pelapor-1", false, 900),
+        &interaksi(&format!("jg:{id}:blokir"), "staf-1", true, 900),
     )
     .unwrap();
     assert!(matches!(hasil, HasilTombol::Selesai { .. }));

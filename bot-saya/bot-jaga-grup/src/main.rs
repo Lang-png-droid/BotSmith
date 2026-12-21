@@ -1,4 +1,4 @@
-//! Titik masuk bot contoh v0.3. Tanpa fitur, tidak ada balok yang aktif.
+//! Titik masuk bot contoh v0.4. Tanpa fitur, tidak ada balok yang aktif.
 
 #[cfg(any(feature = "dasar", feature = "jaga-grup"))]
 mod bot {
@@ -18,7 +18,7 @@ mod bot {
     #[cfg(feature = "jaga-grup")]
     use serenity::all::{
         ComponentInteractionDataKind, CreateInteractionResponse, CreateInteractionResponseMessage,
-        Interaction, Permissions,
+        Interaction,
     };
     use serenity::http::Http;
     use serenity::model::colour::Colour;
@@ -30,6 +30,11 @@ mod bot {
     #[cfg(feature = "jaga-grup")]
     fn jalur_data() -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("data.sqlite")
+    }
+
+    #[cfg(feature = "jaga-grup")]
+    fn jalur_konfigurasi() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("config.toml")
     }
 
     fn embed_dari(kartu: &Kartu) -> CreateEmbed {
@@ -189,6 +194,8 @@ mod bot {
     pub struct PenanganBot {
         #[cfg(feature = "jaga-grup")]
         pub simpanan: Arc<botsmith_jaga_grup::Simpanan>,
+        #[cfg(feature = "jaga-grup")]
+        pub konfigurasi: Arc<botsmith_jaga_grup::konfigurasi::Konfigurasi>,
     }
 
     #[serenity::async_trait]
@@ -231,12 +238,6 @@ mod bot {
             #[cfg(feature = "jaga-grup")]
             let guild = msg.guild_id.map(|id| id.to_string()).unwrap_or_default();
             #[cfg(feature = "jaga-grup")]
-            let moderator = msg
-                .member
-                .as_ref()
-                .and_then(|member| member.permissions)
-                .is_some_and(|izin| izin.contains(Permissions::MANAGE_MESSAGES));
-            #[cfg(feature = "jaga-grup")]
             let mut dikenali = false;
             #[cfg(feature = "jaga-grup")]
             {
@@ -251,7 +252,6 @@ mod bot {
                     guild,
                     kanal: kanal.clone(),
                     pengirim: msg.author.id.to_string(),
-                    moderator,
                     balasan,
                 };
                 match botsmith_jaga_grup::jalankan(&gerbang, &self.simpanan, &msg.content, &konteks)
@@ -289,18 +289,48 @@ mod bot {
             }
             let kanal = ci.channel_id.to_string();
             let pesan = ci.message.id.to_string();
-            let moderator = ci
+            let peran: Vec<u64> = ci
                 .member
                 .as_ref()
-                .and_then(|member| member.permissions)
-                .is_some_and(|izin| izin.contains(Permissions::MANAGE_MESSAGES));
+                .map(|member| member.roles.iter().map(|r| r.get()).collect())
+                .unwrap_or_default();
+            let staf = self.konfigurasi.adalah_staf(&peran);
+            let pemilik_server = if staf {
+                false
+            } else {
+                match ci.guild_id {
+                    None => false,
+                    Some(guild_id) => {
+                        let dari_cache = ctx.cache.guild(guild_id).map(|guild| guild.owner_id);
+                        match dari_cache {
+                            Some(owner_id) => owner_id == ci.user.id,
+                            None => match ctx.http.get_guild(guild_id).await {
+                                Ok(guild) => guild.owner_id == ci.user.id,
+                                Err(e) => {
+                                    eprintln!(
+                                        "{}",
+                                        KodeError::dari_detail(
+                                            "bot-jaga-grup",
+                                            "E-0001",
+                                            "Gagal memeriksa pemilik server",
+                                            e.to_string()
+                                        )
+                                    );
+                                    false
+                                }
+                            },
+                        }
+                    }
+                }
+            };
+            let pemilik_aksi = staf || pemilik_server;
             let interaksi = botsmith_jaga_grup::InteraksiTombol {
                 custom_id: ci.data.custom_id.clone(),
                 guild: ci.guild_id.map(|id| id.to_string()).unwrap_or_default(),
                 kanal: kanal.clone(),
                 pesan: pesan.clone(),
                 pengguna: ci.user.id.to_string(),
-                moderator,
+                pemilik_aksi,
                 sekarang: botsmith_jaga_grup::waktu_sekarang(),
             };
             let gerbang = GerbangSerenity::baru(Arc::clone(&ctx.http), Handle::current());
@@ -372,6 +402,16 @@ mod bot {
         };
 
         #[cfg(feature = "jaga-grup")]
+        let konfigurasi =
+            match botsmith_jaga_grup::konfigurasi::muat(&jalur_konfigurasi(), "bot-jaga-grup") {
+                Ok(k) => Arc::new(k),
+                Err(galat) => {
+                    eprintln!("{galat}");
+                    std::process::exit(1);
+                }
+            };
+
+        #[cfg(feature = "jaga-grup")]
         let simpanan = match botsmith_jaga_grup::Simpanan::buka(&jalur_data(), "bot-jaga-grup") {
             Ok(s) => Arc::new(s),
             Err(galat) => {
@@ -383,6 +423,7 @@ mod bot {
         #[cfg(feature = "jaga-grup")]
         let penangan = PenanganBot {
             simpanan: Arc::clone(&simpanan),
+            konfigurasi,
         };
         #[cfg(not(feature = "jaga-grup"))]
         let penangan = PenanganBot {};

@@ -1,5 +1,6 @@
 //! Balok Jaga Grup: laporan bermarkas tombol yang mati saat timeout atau restart.
 
+pub mod konfigurasi;
 pub mod simpanan;
 
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -16,7 +17,7 @@ pub const TOMBOL_AKSI: [&str; 4] = ["peringatkan", "hapus", "tendang", "blokir"]
 pub const MASA_TOMBOL_DETIK: i64 = 300;
 pub const SAPUAN_DETIK: u64 = 30;
 
-const KAKI: &str = "BotSmith v0.3";
+const KAKI: &str = "BotSmith v0.4";
 const TANPA_ALASAN: &str = "Tanpa alasan";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,7 +31,6 @@ pub struct KonteksPesan {
     pub guild: String,
     pub kanal: String,
     pub pengirim: String,
-    pub moderator: bool,
     pub balasan: Option<Balasan>,
 }
 
@@ -41,7 +41,7 @@ pub struct InteraksiTombol {
     pub kanal: String,
     pub pesan: String,
     pub pengguna: String,
-    pub moderator: bool,
+    pub pemilik_aksi: bool,
     pub sekarang: i64,
 }
 
@@ -74,7 +74,7 @@ pub fn kartu_panduan() -> Kartu {
     .tambah_kolom("lapor", "Balas pesan lalu ketik !lapor <alasan>.")
     .tambah_kolom(
         "tombol",
-        "Hanya pelapor/moderator yang boleh menekan; aktif 300 detik.",
+        "Hanya staf atau pemilik server yang boleh menekan; aktif 300 detik.",
     )
     .dengan_kaki(KAKI)
     .siap()
@@ -183,9 +183,9 @@ pub fn tangani_tombol(
         return tidak_aktif();
     }
 
-    if interaksi.pengguna != panel.pelapor && !interaksi.moderator {
+    if !interaksi.pemilik_aksi {
         return Ok(HasilTombol::Ditolak {
-            kartu: kartu_gagal("Hanya pelapor atau moderator"),
+            kartu: kartu_gagal("Hanya staf atau pemilik server"),
         });
     }
 

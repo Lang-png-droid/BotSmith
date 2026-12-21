@@ -2,7 +2,7 @@
 
 ## Ringkasan
 
-Bot contoh BotSmith v0.3. Memakai balok Perintah Dasar dan Jaga Grup. Data panel disimpan di `bot-saya/bot-jaga-grup/data.sqlite`.
+Bot contoh BotSmith v0.4. Memakai balok Perintah Dasar dan Jaga Grup. Data panel disimpan di `bot-saya/bot-jaga-grup/data.sqlite`. Kepemilikan aksi: tombol moderasi hanya untuk staf (peran dari `config.toml`) atau pemilik server.
 
 ## Koneksi Discord
 
@@ -19,7 +19,13 @@ Bot contoh BotSmith v0.3. Memakai balok Perintah Dasar dan Jaga Grup. Data panel
 | `jaga-grup` | Kartu panduan Jaga Grup. |
 | `lapor <alasan>` | Balas pesan anggota, lalu kirim kartu empat tombol. |
 
-Tombol: `Peringatkan`, `Hapus pesan`, `Tendang`, `Blokir`. Hanya pelapor atau moderator yang boleh menekan. Tombol aktif 300 detik dan dinonaktifkan saat bot restart.
+Tombol: `Peringatkan`, `Hapus pesan`, `Tendang`, `Blokir`. Hanya staf (peran dari `config.toml`) atau pemilik server yang boleh menekan tombol moderasi. Pelapor hanya boleh membuat laporan dan tidak boleh menekan tombol pada laporannya sendiri. Tombol aktif 300 detik dan dinonaktifkan saat bot restart.
+
+## Konfigurasi staff (`config.toml`)
+
+- `bot-saya/bot-jaga-grup/config.toml` berisi tabel `[[staff]]` dengan `id = "<role_id>"`; boleh lebih dari satu tabel. Non-rahasia, diabaikan git; contoh di `config.toml.example`.
+- Jangan menaruh token atau rahasia lain di `config.toml`.
+- Bila fitur `jaga-grup` aktif dan `config.toml` hilang atau tidak valid, bot menolak nyala (exit non-zero) dengan `Kode: E-0007` + pesan `Konfigurasi staff tidak valid` (≤ 80 karakter); detail mentah hanya ke log ter-redaksi.
 
 ## Izin Discord
 
@@ -28,7 +34,7 @@ Diperlukan: kirim pesan/embed, hapus pesan, tendang anggota, blokir anggota. Dil
 ## Format error
 
 - Kartu/balasan: `Kode: E-NNNN` + pesan maksimal 80 karakter.
-- `E-0004` data SQLite, `E-0005` aksi gerbang tidak didukung, `E-0006` laporan/tombol ditolak.
+- `E-0004` data SQLite, `E-0005` aksi gerbang tidak didukung, `E-0006` laporan/tombol ditolak, `E-0007` konfigurasi staff tidak valid.
 - Detail mentah hanya ke `%LOCALAPPDATA%/BotSmith/logs/bot-jaga-grup.log` setelah redaksi.
 
 ## Non-goals

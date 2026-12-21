@@ -28,7 +28,6 @@ fn balok_aktif_terdaftar() {
         guild: String::new(),
         kanal: "umum".into(),
         pengirim: "p".into(),
-        moderator: false,
         balasan: None,
     };
     assert!(

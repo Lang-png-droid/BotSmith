@@ -9,3 +9,4 @@ logs/
 # Runtime state per bot (tidak di-commit)
 bot-saya/**/.botsmith-status.json
 bot-saya/**/data.sqlite*
+bot-saya/**/config.toml
