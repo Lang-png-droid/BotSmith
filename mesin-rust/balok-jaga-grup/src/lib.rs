@@ -129,7 +129,10 @@ pub fn jalankan(
                         match gerbang.kirim(&konteks.kanal, &kartu) {
                             Ok(id_pesan) => {
                                 if let Err(galat) = simpanan.isi_pesan_panel(id, &id_pesan) {
-                                    let _ = simpanan.hapus_panel(id);
+                                    if let Err(galat_hapus) = simpanan.hapus_panel(id) {
+                                        simpanan.tandai_status(id, STATUS_KEDALUWARSA)?;
+                                        return Err(galat_hapus);
+                                    }
                                     return Err(galat);
                                 }
                                 return Ok(Hasil::Terkirim { id_pesan, kartu });
@@ -161,10 +164,14 @@ pub fn tangani_tombol(
         });
     };
 
-    let Some(panel) = simpanan.panel(id)? else {
-        return Ok(HasilTombol::Ditolak {
+    let tidak_aktif = || {
+        Ok(HasilTombol::Ditolak {
             kartu: kartu_gagal("Tombol sudah tidak aktif"),
-        });
+        })
+    };
+
+    let Some(panel) = simpanan.panel(id)? else {
+        return tidak_aktif();
     };
     let tidak_cocok = panel.guild != interaksi.guild
         || panel.kanal != interaksi.kanal
@@ -174,9 +181,7 @@ pub fn tangani_tombol(
         if panel.status != STATUS_SELESAI {
             simpanan.tandai_status(id, STATUS_KEDALUWARSA)?;
         }
-        return Ok(HasilTombol::Ditolak {
-            kartu: kartu_gagal("Tombol sudah tidak aktif"),
-        });
+        return tidak_aktif();
     }
 
     if interaksi.pengguna != panel.pelapor && !interaksi.moderator {
@@ -186,9 +191,7 @@ pub fn tangani_tombol(
     }
 
     if !simpanan.klaim_panel(id)? {
-        return Ok(HasilTombol::Ditolak {
-            kartu: kartu_gagal("Tombol sudah tidak aktif"),
-        });
+        return tidak_aktif();
     }
 
     match aksi {

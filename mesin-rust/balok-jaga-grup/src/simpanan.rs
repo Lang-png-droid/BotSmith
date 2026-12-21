@@ -171,19 +171,19 @@ impl Simpanan {
     }
 
     pub fn isi_pesan_panel(&self, id: i64, pesan: &str) -> Result<(), GalatGerbang> {
-        if pesan.trim().is_empty() {
-            return Err(GalatGerbang(KodeError::baru(
-                "E-0004",
-                "ID pesan tidak sah",
-            )));
-        }
         let koneksi = self.koneksi()?;
-        koneksi
+        let berubah = koneksi
             .execute(
                 "UPDATE panel SET pesan = ?2 WHERE id = ?1",
                 params![id, pesan],
             )
             .map_err(|e| galat(&self.bot, e))?;
+        if berubah != 1 {
+            return Err(GalatGerbang(KodeError::baru(
+                "E-0004",
+                "Panel tidak ditemukan",
+            )));
+        }
         Ok(())
     }
 

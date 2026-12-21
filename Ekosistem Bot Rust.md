@@ -48,9 +48,9 @@ Kontrol memori dan CPU, cepat, dan biner ringan. Rust dipilih karena hasilnya te
 
 ### Cakupan v0.3 — yang MASUK
 
-1. `mesin-rust/inti/src/kode_error.rs`: redaksi nilai berkutip, variasi kunci rahasia, satu baris log per detail, dan batas panjang `LOG_DETAIL_MAKS`.
-2. `mesin-rust/balok-jaga-grup/src/simpanan.rs`: klaim panel atomik dan penolakan ID pesan kosong.
-3. `mesin-rust/balok-jaga-grup/src/lib.rs`: klaim sebelum efek samping tombol, sapuan lanjut setelah galat `ubah_pesan`, dan penghapusan panel bila `isi_pesan_panel` gagal.
+1. `mesin-rust/inti/src/kode_error.rs`: redaksi nilai berkutip, variasi kunci rahasia, satu baris log per detail, panjang total detail dibatasi `LOG_DETAIL_MAKS`, dan tanpa awalan timestamp.
+2. `mesin-rust/balok-jaga-grup/src/simpanan.rs`: klaim panel atomik; `isi_pesan_panel` menolak bila baris panel tidak ada, bukan karena hasil string kosong.
+3. `mesin-rust/balok-jaga-grup/src/lib.rs`: klaim sebelum efek samping tombol, sapuan lanjut setelah galat `ubah_pesan`, dan penghapusan panel bila `isi_pesan_panel` gagal setelah `kirim`; bila penghapusan gagal, tandai panel `kedaluwarsa` sebelum mengembalikan error.
 4. Tes `botsmith-uji` untuk redaksi, klaim ganda, sapuan gagal, dan panel gagal.
 5. Pelabelan versi v0.3 di dokumentasi, skill, dan kaki kartu; tidak ada dependensi atau balok baru.
 
@@ -77,7 +77,7 @@ Kontrol memori dan CPU, cepat, dan biner ringan. Rust dipilih karena hasilnya te
 9. Skills omp di `.omp/skills/`: `rencana`, `izin-aman`, `desain-embed`, `racik-rust`.
 10. Satu bot contoh: `bot-saya/bot-pertama/`.
 
-### Cakupan v0.2 — yang TIDAK MASUK
+### Cakupan v0.2/v0.3 — yang TIDAK MASUK
 
 - `mesin-rust/balok-musik/`
 - Ikon dan gambar buatan sendiri

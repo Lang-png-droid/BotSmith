@@ -4,7 +4,6 @@ use std::env;
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::PathBuf;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::kartu::{potong, KODE_ERROR_MAKS};
 
@@ -92,13 +91,10 @@ pub fn catat_detail(bot: &str, detail: &str) -> io::Result<PathBuf> {
         fs::create_dir_all(induk)?;
     }
     let aman = redaksi(detail).replace('\r', " ").replace('\n', " ");
-    let aman = potong(&aman, LOG_DETAIL_MAKS);
-    let detik = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs();
+    // Reserve one character for the line ending in the file.
+    let aman = potong(&aman, LOG_DETAIL_MAKS - 1);
     let mut file = OpenOptions::new().create(true).append(true).open(&path)?;
-    writeln!(file, "[{detik}] {aman}")?;
+    writeln!(file, "{aman}")?;
     Ok(path)
 }
 
@@ -126,7 +122,12 @@ fn kunci_rahasia(k: &str) -> bool {
     .any(|kata| k.contains(kata))
 }
 
-fn tulis_nilai(akhir: &mut String, karakter: &[char], mut j: usize, sembunyi: bool) -> (usize, bool) {
+struct HasilNilai {
+    sesudah: usize,
+    lanjut_rahasia: bool,
+}
+
+fn tulis_nilai_rahasia(akhir: &mut String, karakter: &[char], mut j: usize, sembunyi: bool) -> HasilNilai {
     if j < karakter.len() && (karakter[j] == '"' || karakter[j] == '\'') {
         let penutup = karakter[j];
         akhir.push(penutup);
@@ -145,7 +146,7 @@ fn tulis_nilai(akhir: &mut String, karakter: &[char], mut j: usize, sembunyi: bo
             akhir.push(penutup);
             j += 1;
         }
-        return (j, false);
+        return HasilNilai { sesudah: j, lanjut_rahasia: false };
     }
     let awal = j;
     while j < karakter.len() && !karakter[j].is_whitespace() && karakter[j] != ',' {
@@ -154,14 +155,14 @@ fn tulis_nilai(akhir: &mut String, karakter: &[char], mut j: usize, sembunyi: bo
     let nilai: String = karakter[awal..j].iter().collect();
     if nilai.eq_ignore_ascii_case("bearer") && sembunyi {
         akhir.push_str("[REDACTED]");
-        return (j, true);
+        return HasilNilai { sesudah: j, lanjut_rahasia: true };
     }
     if sembunyi && !nilai.is_empty() && nilai != "[REDACTED]" {
         akhir.push_str("[REDACTED]");
     } else {
         akhir.push_str(&nilai);
     }
-    (j, false)
+    HasilNilai { sesudah: j, lanjut_rahasia: false }
 }
 
 /// Redaksi dua lapis: token panjang/bentuk Discord, lalu nilai kunci sensitif.
@@ -199,11 +200,17 @@ pub fn redaksi(detail: &str) -> String {
     let mut rahasia = false;
     while i < karakter.len() {
         let c = karakter[i];
+        if c == '\n' || c == '\r' {
+            akhir.push(c);
+            i += 1;
+            rahasia = false;
+            continue;
+        }
         if c == '"' || c == '\'' {
             if rahasia {
-                let (sesudah, lanjut) = tulis_nilai(&mut akhir, &karakter, i, true);
-                i = sesudah;
-                rahasia = lanjut;
+                let hasil = tulis_nilai_rahasia(&mut akhir, &karakter, i, true);
+                i = hasil.sesudah;
+                rahasia = hasil.lanjut_rahasia;
             } else {
                 akhir.push(c);
                 i += 1;
@@ -211,9 +218,9 @@ pub fn redaksi(detail: &str) -> String {
             continue;
         }
         if rahasia && (c.is_ascii_alphanumeric() || c == '_' || c == '-' || c == '.') {
-            let (sesudah, lanjut) = tulis_nilai(&mut akhir, &karakter, i, true);
-            i = sesudah;
-            rahasia = lanjut;
+            let hasil = tulis_nilai_rahasia(&mut akhir, &karakter, i, true);
+            i = hasil.sesudah;
+            rahasia = hasil.lanjut_rahasia;
             continue;
         }
         if c.is_ascii_alphabetic() || c == '_' {
@@ -247,18 +254,18 @@ pub fn redaksi(detail: &str) -> String {
                 for ruang in &karakter[awal_ruang..j] {
                     akhir.push(*ruang);
                 }
-                let (sesudah, lanjut) = tulis_nilai(&mut akhir, &karakter, j, sensitif || rahasia);
-                i = sesudah;
-                rahasia = lanjut;
+                let hasil = tulis_nilai_rahasia(&mut akhir, &karakter, j, sensitif || rahasia);
+                i = hasil.sesudah;
+                rahasia = hasil.lanjut_rahasia;
                 continue;
             }
             for ruang in &karakter[i..j] {
                 akhir.push(*ruang);
             }
-            if sensitif || rahasia {
-                let (sesudah, lanjut) = tulis_nilai(&mut akhir, &karakter, j, true);
-                i = sesudah;
-                rahasia = lanjut;
+            if (sensitif && j > i) || rahasia {
+                let hasil = tulis_nilai_rahasia(&mut akhir, &karakter, j, true);
+                i = hasil.sesudah;
+                rahasia = hasil.lanjut_rahasia;
             } else {
                 i = j;
                 rahasia = false;

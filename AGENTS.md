@@ -32,7 +32,7 @@ BotSmith v0.3 **belum punya balok musik**. `balok-musik` ada di roadmap v1.0 dan
 3. `PLAN.md` menyebut kategori Musik dan balok yang dibutuhkan (`balok-musik`), serta dependensi dan alat suara luar yang diperlukan.
 4. `PRD.md` dan `DESIGN.md` menyebut kategori Musik dan balok yang dibutuhkan.
 5. Berhenti dan tunggu pemilik sebelum lanjut ke `rakit`.
-6. Untuk Jaga Grup, gunakan `bot-saya/bot-jaga-grup/`; `PLAN.md`-nya sudah disetujui pemilik dan tidak diubah.
+6. Untuk Jaga Grup, gunakan `bot-saya/bot-jaga-grup/`; `PLAN.md`-nya tetap draf sampai pemilik menyetujui.
 
 ### Persetujuan pemilik
 

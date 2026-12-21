@@ -209,17 +209,18 @@ fn tombol_mati_saat_mulai() {
 }
 
 struct GerbangUbahGagal {
+    dalam: GerbangTiruan,
     gagal_sekali: std::sync::Mutex<bool>,
     ubah: std::sync::atomic::AtomicUsize,
 }
 
 impl GerbangDiscord for GerbangUbahGagal {
-    fn kirim(&self, _kanal: &str, _kartu: &Kartu) -> Result<String, GalatGerbang> {
-        Ok("tiruan-1".into())
+    fn kirim(&self, kanal: &str, kartu: &Kartu) -> Result<String, GalatGerbang> {
+        self.dalam.kirim(kanal, kartu)
     }
 
-    fn hapus_pesan(&self, _kanal: &str, _id_pesan: &str) -> Result<(), GalatGerbang> {
-        Ok(())
+    fn hapus_pesan(&self, kanal: &str, id_pesan: &str) -> Result<(), GalatGerbang> {
+        self.dalam.hapus_pesan(kanal, id_pesan)
     }
 
     fn ubah_pesan(&self, _kanal: &str, _id_pesan: &str, _kartu: &Kartu) -> Result<(), GalatGerbang> {
@@ -236,6 +237,7 @@ impl GerbangDiscord for GerbangUbahGagal {
 #[test]
 fn sapuan_lanjut_setelah_satu_ubah_gagal() {
     let gerbang = GerbangUbahGagal {
+        dalam: GerbangTiruan::baru(),
         gagal_sekali: std::sync::Mutex::new(true),
         ubah: std::sync::atomic::AtomicUsize::new(0),
     };
@@ -250,23 +252,33 @@ fn sapuan_lanjut_setelah_satu_ubah_gagal() {
     assert_eq!(simpanan.panel(id2).unwrap().unwrap().status, STATUS_KEDALUWARSA);
 }
 
-struct GerbangTanpaId;
+struct GerbangHapusSebelumIsi<'a> {
+    dalam: GerbangTiruan,
+    simpanan: &'a Simpanan,
+}
 
-impl GerbangDiscord for GerbangTanpaId {
-    fn kirim(&self, _kanal: &str, _kartu: &Kartu) -> Result<String, GalatGerbang> {
-        Ok(String::new())
+impl GerbangDiscord for GerbangHapusSebelumIsi<'_> {
+    fn kirim(&self, kanal: &str, kartu: &Kartu) -> Result<String, GalatGerbang> {
+        for panel in self.simpanan.semua_panel_aktif()? {
+            self.simpanan.hapus_panel(panel.id)?;
+        }
+        self.dalam.kirim(kanal, kartu)
     }
 
-    fn hapus_pesan(&self, _kanal: &str, _id_pesan: &str) -> Result<(), GalatGerbang> {
-        Ok(())
+    fn hapus_pesan(&self, kanal: &str, id_pesan: &str) -> Result<(), GalatGerbang> {
+        self.dalam.hapus_pesan(kanal, id_pesan)
     }
 }
 
 #[test]
 fn panel_dihapus_bila_isi_pesan_gagal() {
     let simpanan = Simpanan::dalam_memori("uji-jaga-grup").unwrap();
+    let gerbang = GerbangHapusSebelumIsi {
+        dalam: GerbangTiruan::baru(),
+        simpanan: &simpanan,
+    };
     let hasil = botsmith_jaga_grup::jalankan(
-        &GerbangTanpaId,
+        &gerbang,
         &simpanan,
         "!lapor spam",
         &konteks(Some(("target-pesan-1", "target-1"))),

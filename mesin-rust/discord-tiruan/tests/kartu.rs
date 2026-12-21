@@ -187,6 +187,22 @@ fn redaksi_menutup_nilai_berkurung_dan_kunci_tambahan() {
     assert!(!bersih.contains("Bearer"));
     assert!(bersih.contains("teks biasa: aman saja"));
     assert!(bersih.matches("[REDACTED]").count() >= 4);
+
+    let berbaris = botsmith_inti::kode_error::redaksi("Authorization: Bearer\nfoo");
+    assert!(berbaris.contains("foo"));
+    assert!(!berbaris.contains("Bearer"));
+    let biasa = botsmith_inti::kode_error::redaksi("Bot's ordinary text");
+    assert_eq!(biasa, "Bot's ordinary text");
+    let bot_token = botsmith_inti::kode_error::redaksi("Bot abc123");
+    assert!(!bot_token.contains("abc123"));
+    assert!(bot_token.contains("[REDACTED]"));
+    let bearer_token = botsmith_inti::kode_error::redaksi("Bearer rahasia123");
+    assert!(!bearer_token.contains("rahasia123"));
+    assert!(bearer_token.contains("[REDACTED]"));
+    assert!(botsmith_inti::kode_error::redaksi("Bearer \"nilai spasi\"")
+        .contains("[REDACTED]"));
+    assert!(botsmith_inti::kode_error::redaksi("token='nilai rahasia'")
+        .contains("[REDACTED]"));
 }
 
 #[test]
@@ -204,15 +220,17 @@ fn log_lokal_berisi_detail_yang_sudah_diredaksi() {
 
 #[test]
 fn log_lokal_meratakan_baris_dan_membatasi_panjang() {
-    let detail = format!(
-        "password=\"{}\"\npassword=rahasia-akhir",
-        "x".repeat(LOG_DETAIL_MAKS + 50)
-    );
-    let nama = format!("uji-log-v03-{}", std::process::id());
+    let detail = format!("password=rahasia-akhir\n{}", "kata ".repeat(LOG_DETAIL_MAKS));
+    let unik = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let nama = format!("uji-log-v03-{}-{unik}", std::process::id());
     let path = botsmith_inti::kode_error::catat_detail(&nama, &detail).unwrap();
     let isi = std::fs::read_to_string(path).unwrap();
     assert_eq!(isi.lines().count(), 1);
-    assert!(isi.chars().count() <= LOG_DETAIL_MAKS + 24);
+    assert!(isi.chars().count() <= LOG_DETAIL_MAKS);
+    assert!(isi.contains("..."));
     assert!(isi.contains("[REDACTED]"));
 }
 
