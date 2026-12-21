@@ -5,3 +5,6 @@ target/
 target-bersama/
 bot-saya/**/target/
 logs/
+
+# Runtime state per bot (tidak di-commit)
+bot-saya/**/.botsmith-status.json
