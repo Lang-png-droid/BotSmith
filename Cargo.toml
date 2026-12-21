@@ -4,8 +4,10 @@ members = [
     "mesin-rust/inti",
     "mesin-rust/balok-dasar",
     "mesin-rust/discord-tiruan",
+    "mesin-rust/balok-jaga-grup",
     "mcp",
     "bot-saya/bot-pertama",
+    "bot-saya/bot-jaga-grup",
 ]
 
 [profile.release]

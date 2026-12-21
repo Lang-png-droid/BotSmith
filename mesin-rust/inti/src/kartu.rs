@@ -1,4 +1,4 @@
-//! Batas dan bentuk kartu BotSmith v0.1.
+//! Batas dan bentuk kartu BotSmith v0.2.
 
 pub const JUDUL_MAKS: usize = 80;
 pub const ISI_MAKS: usize = 1000;
@@ -8,6 +8,9 @@ pub const KOLOM_MAKS: usize = 10;
 pub const KAKI_MAKS: usize = 80;
 pub const TOTAL_MAKS: usize = 1800;
 pub const KODE_ERROR_MAKS: usize = 8;
+pub const TOMBOL_MAKS: usize = 5;
+pub const LABEL_TOMBOL_MAKS: usize = 80;
+pub const ID_TOMBOL_MAKS: usize = 100;
 
 pub const DISCORD_JUDUL_MAKS: usize = 256;
 pub const DISCORD_ISI_MAKS: usize = 4096;
@@ -54,6 +57,38 @@ impl Kolom {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GayaTombol {
+    Primer,
+    Sekunder,
+    Sukses,
+    Bahaya,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Tombol {
+    pub id: String,
+    pub label: String,
+    pub gaya: GayaTombol,
+    pub nonaktif: bool,
+}
+
+impl Tombol {
+    pub fn baru(id: impl Into<String>, label: impl Into<String>, gaya: GayaTombol) -> Self {
+        Self {
+            id: id.into(),
+            label: label.into(),
+            gaya,
+            nonaktif: false,
+        }
+    }
+
+    pub fn nonaktifkan(mut self) -> Self {
+        self.nonaktif = true;
+        self
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Kartu {
     pub judul: String,
@@ -61,6 +96,7 @@ pub struct Kartu {
     pub kolom: Vec<Kolom>,
     pub kaki: Option<String>,
     pub status: Status,
+    pub tombol: Vec<Tombol>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -113,6 +149,7 @@ impl Kartu {
             kolom: Vec::new(),
             kaki: None,
             status,
+            tombol: Vec::new(),
         }
     }
 
@@ -123,6 +160,16 @@ impl Kartu {
 
     pub fn dengan_kaki(mut self, kaki: impl Into<String>) -> Self {
         self.kaki = Some(kaki.into());
+        self
+    }
+
+    pub fn tambah_tombol(mut self, tombol: Tombol) -> Self {
+        self.tombol.push(tombol);
+        self
+    }
+
+    pub fn dengan_tombol(mut self, tombol: Vec<Tombol>) -> Self {
+        self.tombol = tombol;
         self
     }
 
@@ -152,6 +199,10 @@ impl Kartu {
         }
         self.kolom.truncate(KOLOM_MAKS);
         self.kaki = self.kaki.take().map(|k| potong(&k, KAKI_MAKS));
+        for tombol in &mut self.tombol {
+            tombol.label = potong(&tombol.label, LABEL_TOMBOL_MAKS);
+        }
+        self.tombol.truncate(TOMBOL_MAKS);
 
         while self.total() > TOTAL_MAKS {
             let before = self.total();
@@ -218,6 +269,35 @@ impl Kartu {
                 ));
             }
         }
+        if self.tombol.len() > TOMBOL_MAKS {
+            return Err(GalatKartu::baru(
+                "jumlah tombol",
+                TOMBOL_MAKS,
+                self.tombol.len(),
+            ));
+        }
+        for tombol in &self.tombol {
+            if tombol.label.is_empty() {
+                return Err(GalatKartu::baru("label tombol", 1, 0));
+            }
+            if tombol.label.chars().count() > LABEL_TOMBOL_MAKS {
+                return Err(GalatKartu::baru(
+                    "label tombol",
+                    LABEL_TOMBOL_MAKS,
+                    tombol.label.chars().count(),
+                ));
+            }
+            if tombol.id.is_empty() {
+                return Err(GalatKartu::baru("id tombol", 1, 0));
+            }
+            if tombol.id.chars().count() > ID_TOMBOL_MAKS {
+                return Err(GalatKartu::baru(
+                    "id tombol",
+                    ID_TOMBOL_MAKS,
+                    tombol.id.chars().count(),
+                ));
+            }
+        }
         self.validasi_discord()
     }
 
@@ -252,6 +332,35 @@ impl Kartu {
                     "nilai kolom Discord",
                     DISCORD_NILAI_KOLOM_MAKS,
                     kolom.nilai.chars().count(),
+                ));
+            }
+        }
+        if self.tombol.len() > TOMBOL_MAKS {
+            return Err(GalatKartu::baru(
+                "jumlah tombol",
+                TOMBOL_MAKS,
+                self.tombol.len(),
+            ));
+        }
+        for tombol in &self.tombol {
+            if tombol.label.is_empty() {
+                return Err(GalatKartu::baru("label tombol", 1, 0));
+            }
+            if tombol.label.chars().count() > LABEL_TOMBOL_MAKS {
+                return Err(GalatKartu::baru(
+                    "label tombol",
+                    LABEL_TOMBOL_MAKS,
+                    tombol.label.chars().count(),
+                ));
+            }
+            if tombol.id.is_empty() {
+                return Err(GalatKartu::baru("id tombol", 1, 0));
+            }
+            if tombol.id.chars().count() > ID_TOMBOL_MAKS {
+                return Err(GalatKartu::baru(
+                    "id tombol",
+                    ID_TOMBOL_MAKS,
+                    tombol.id.chars().count(),
                 ));
             }
         }

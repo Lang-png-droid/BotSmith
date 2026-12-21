@@ -1,9 +1,10 @@
 use botsmith_uji::GerbangTiruan;
 use botsmith_inti::{
-    kolom, potong, GalatKartu, GerbangDiscord, Kartu, KodeError, Status, DISCORD_ISI_MAKS,
-    DISCORD_JUDUL_MAKS, DISCORD_KAKI_MAKS, DISCORD_KOLOM_MAKS, DISCORD_NAMA_KOLOM_MAKS,
-    DISCORD_NILAI_KOLOM_MAKS, DISCORD_TOTAL_MAKS, ISI_MAKS, JUDUL_MAKS, KAKI_MAKS,
-    KODE_ERROR_MAKS, KOLOM_MAKS, NAMA_KOLOM_MAKS, NILAI_KOLOM_MAKS, PESAN_MAKS, TOTAL_MAKS,
+    kolom, potong, GalatKartu, GayaTombol, GerbangDiscord, Kartu, KodeError, Status, Tombol,
+    DISCORD_ISI_MAKS, DISCORD_JUDUL_MAKS, DISCORD_KAKI_MAKS, DISCORD_KOLOM_MAKS,
+    DISCORD_NAMA_KOLOM_MAKS, DISCORD_NILAI_KOLOM_MAKS, DISCORD_TOTAL_MAKS, ID_TOMBOL_MAKS,
+    ISI_MAKS, JUDUL_MAKS, KAKI_MAKS, KODE_ERROR_MAKS, KOLOM_MAKS, LABEL_TOMBOL_MAKS,
+    NAMA_KOLOM_MAKS, NILAI_KOLOM_MAKS, PESAN_MAKS, TOMBOL_MAKS, TOTAL_MAKS,
 };
 
 fn ulang(c: char, n: usize) -> String {
@@ -215,6 +216,59 @@ fn balok_dasar_memakai_gerbang_tanpa_tipe_serenity() {
     gerbang.atur_gagal(Some(botsmith_inti::GalatGerbang::baru("E-0002", "gagal kirim")));
     assert!(botsmith_dasar::jalankan(&gerbang, "umum", "ping").is_err());
     assert_eq!(gerbang.jumlah(), 3);
+}
+
+#[test]
+fn batas_tombol_diterapkan() {
+    let banyak = (0..TOMBOL_MAKS + 1).fold(kartu_valid(), |k, i| {
+        k.tambah_tombol(Tombol::baru(i.to_string(), "Tombol", GayaTombol::Primer))
+    });
+    assert_eq!(banyak.clone().rapikan().tombol.len(), TOMBOL_MAKS);
+    assert_eq!(banyak.validasi().unwrap_err().bidang, "jumlah tombol");
+
+    let panjang = kartu_valid().tambah_tombol(Tombol::baru(
+        "id",
+        ulang('x', LABEL_TOMBOL_MAKS + 1),
+        GayaTombol::Primer,
+    ));
+    assert_eq!(
+        panjang.clone().rapikan().tombol[0].label.chars().count(),
+        LABEL_TOMBOL_MAKS
+    );
+    assert!(panjang.rapikan().tombol[0].label.ends_with("..."));
+
+    let id_panjang = kartu_valid().tambah_tombol(Tombol::baru(
+        ulang('i', ID_TOMBOL_MAKS + 1),
+        "Tombol",
+        GayaTombol::Primer,
+    ));
+    assert_eq!(
+        id_panjang.rapikan().validasi().unwrap_err().bidang,
+        "id tombol"
+    );
+    assert_eq!(
+        kartu_valid()
+            .tambah_tombol(Tombol::baru("", "Tombol", GayaTombol::Primer))
+            .validasi()
+            .unwrap_err()
+            .bidang,
+        "id tombol"
+    );
+    assert_eq!(
+        kartu_valid()
+            .tambah_tombol(Tombol::baru("id", "", GayaTombol::Primer))
+            .validasi()
+            .unwrap_err()
+            .bidang,
+        "label tombol"
+    );
+
+    let nonaktif = kartu_valid()
+        .tambah_tombol(
+            Tombol::baru("id", "Tombol", GayaTombol::Bahaya).nonaktifkan(),
+        )
+        .rapikan();
+    assert!(nonaktif.tombol[0].nonaktif);
 }
 
 #[test]

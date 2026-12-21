@@ -1,0 +1,16 @@
+[package]
+name = "bot-jaga-grup"
+version = "0.1.0"
+edition = "2021"
+
+[features]
+default = []
+dasar = ["dep:botsmith-dasar"]
+jaga-grup = ["dep:botsmith-jaga-grup"]
+
+[dependencies]
+botsmith-inti = { path = "../../mesin-rust/inti" }
+botsmith-dasar = { path = "../../mesin-rust/balok-dasar", optional = true }
+botsmith-jaga-grup = { path = "../../mesin-rust/balok-jaga-grup", optional = true }
+serenity = { version = "0.12.5", default-features = false, features = ["builder", "cache", "client", "gateway", "http", "model", "native_tls_backend", "utils"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "time"] }

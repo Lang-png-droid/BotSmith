@@ -1,4 +1,4 @@
-//! Satu server MCP stdio untuk BotSmith v0.1: rakit, satpam, uji, jaga_env.
+//! Satu server MCP stdio untuk BotSmith v0.2: rakit, satpam, uji, jaga_env.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -14,7 +14,7 @@ use rmcp::{tool_handler, ServiceExt};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-const POLA_GITIGNORE: [&str; 7] = [
+const POLA_GITIGNORE: [&str; 8] = [
     concat!(".", "env"),
     concat!(".", "env", ".*"),
     concat!("!", ".", "env", ".example"),
@@ -22,27 +22,31 @@ const POLA_GITIGNORE: [&str; 7] = [
     "target-bersama/",
     "bot-saya/**/target/",
     "logs/",
+    "bot-saya/**/data.sqlite*",
 ];
 
 const PENANDA_SIAP: &str = concat!("BOTSMITH", "_SIAP");
 const PENANDA_UJI: &str = concat!("BOTSMITH", "_UJI_OK");
 const BATAS_TUNGGU_ASLI: Duration = Duration::from_secs(60);
 
-const IZIN_TERLARANG: [&str; 14] = [
+const IZIN_SELALU_TERLARANG: [&str; 8] = [
     "ADMINISTRATOR",
-    "KICK_MEMBERS",
-    "BAN_MEMBERS",
-    "MANAGE_MESSAGES",
     "MANAGE_GUILD",
     "MANAGE_ROLES",
     "MENTION_EVERYONE",
     "Administrator",
-    "KickMembers",
-    "BanMembers",
-    "ManageMessages",
     "ManageGuild",
     "ManageRoles",
     "MentionEveryone",
+];
+
+const IZIN_JAGA_GRUP: [&str; 6] = [
+    "KICK_MEMBERS",
+    "BAN_MEMBERS",
+    "MANAGE_MESSAGES",
+    "KickMembers",
+    "BanMembers",
+    "ManageMessages",
 ];
 
 const TAHAP: [&str; 5] = [
@@ -407,28 +411,34 @@ fn ada_token(teks: &str, token: &str) -> bool {
     })
 }
 
-fn izin_terlarang_di_kode(teks: &str, pagar_hash: bool) -> bool {
+fn izin_terlarang_di_kode(teks: &str, pagar_hash: bool, jaga_grup: bool) -> bool {
     let bersih = tanpa_komentar(teks, pagar_hash);
-    IZIN_TERLARANG.iter().any(|izin| ada_token(&bersih, izin))
+    IZIN_SELALU_TERLARANG
+        .iter()
+        .any(|izin| ada_token(&bersih, izin))
+        || (!jaga_grup
+            && IZIN_JAGA_GRUP
+                .iter()
+                .any(|izin| ada_token(&bersih, izin)))
 }
 
-fn izin_terlarang_di_teks(teks: &str) -> bool {
-    izin_terlarang_di_kode(teks, false)
+fn izin_terlarang_di_teks(teks: &str, jaga_grup: bool) -> bool {
+    izin_terlarang_di_kode(teks, false, jaga_grup)
 }
 
 fn izin_terlarang_di_folder(folder: &Path) -> bool {
-    fn pindai_rs(dir: &Path) -> bool {
+    fn pindai_rs(dir: &Path, jaga_grup: bool) -> bool {
         let Ok(entri) = fs::read_dir(dir) else {
             return false;
         };
         for entri in entri.flatten() {
             let path = entri.path();
             if path.is_dir() {
-                if pindai_rs(&path) {
+                if pindai_rs(&path, jaga_grup) {
                     return true;
                 }
             } else if path.extension().is_some_and(|e| e == "rs")
-                && fs::read_to_string(&path).is_ok_and(|s| izin_terlarang_di_teks(&s))
+                && fs::read_to_string(&path).is_ok_and(|s| izin_terlarang_di_teks(&s, jaga_grup))
             {
                 return true;
             }
@@ -438,9 +448,29 @@ fn izin_terlarang_di_folder(folder: &Path) -> bool {
 
     let src = folder.join("src");
     let cargo = folder.join("Cargo.toml");
-    pindai_rs(&src)
+    let jaga_grup = cargo.is_file()
+        && fs::read_to_string(&cargo).is_ok_and(|s| {
+            let bersih = tanpa_komentar(&s, true);
+            ada_token(&bersih, "jaga-grup")
+        });
+    pindai_rs(&src, jaga_grup)
         || (cargo.is_file()
-            && fs::read_to_string(&cargo).is_ok_and(|s| izin_terlarang_di_kode(&s, true)))
+            && fs::read_to_string(&cargo).is_ok_and(|s| izin_terlarang_di_kode(&s, true, jaga_grup)))
+}
+
+fn fitur_rakit(balok: &[String]) -> Option<String> {
+    let mut daftar: Vec<&str> = balok.iter().map(String::as_str).collect();
+    daftar.sort_unstable();
+    daftar.dedup();
+    if daftar.is_empty()
+        || daftar.len() != balok.len()
+        || daftar
+            .iter()
+            .any(|nama| !matches!(*nama, "dasar" | "jaga-grup"))
+    {
+        return None;
+    }
+    Some(daftar.join(","))
 }
 
 /// Baca baris sampai kedua penanda (siap + uji kartu) muncul; gagal bila stream habis.
@@ -591,7 +621,7 @@ impl ServerBotSmith {
         Self
     }
 
-    #[tool(name = "rakit", description = "Rakit bot dengan balok dasar setelah PLAN disetujui")]
+    #[tool(name = "rakit", description = "Rakit bot dengan balok dasar dan/atau jaga-grup setelah PLAN disetujui")]
     fn rakit(&self, Parameters(arg): Parameters<ArgRakit>) -> Json<HasilRakit> {
         let gagal = HasilRakit {
             status: "ditolak".into(),
@@ -602,9 +632,9 @@ impl ServerBotSmith {
         let Ok(folder) = folder_bot(&arg.bot) else {
             return Json(gagal);
         };
-        if arg.balok != ["dasar"] {
+        let Some(fitur) = fitur_rakit(&arg.balok) else {
             return Json(gagal);
-        }
+        };
         let Some(plan) = baca_plan(&folder) else {
             return Json(gagal);
         };
@@ -621,7 +651,7 @@ impl ServerBotSmith {
             "--release",
             "--no-default-features",
             "--features",
-            "dasar",
+            &fitur,
         ]) else {
             return Json(gagal);
         };
@@ -833,7 +863,11 @@ mod tests {
         let hilang = pola_gitignore_hilang(&kurang);
         assert_eq!(
             hilang,
-            vec![concat!("!", ".", "env", ".example"), "bot-saya/**/target/"]
+            vec![
+                concat!("!", ".", "env", ".example"),
+                "bot-saya/**/target/",
+                "bot-saya/**/data.sqlite*",
+            ]
         );
     }
 
@@ -851,19 +885,31 @@ mod tests {
             tunggu_penanda(std::io::Cursor::new(tanpa_penanda)),
             Err("E-PENANDA".into())
         );
-        assert!(izin_terlarang_di_teks("Permissions::ADMINISTRATOR"));
-        assert!(izin_terlarang_di_teks("Permissions::ManageMessages"));
-        assert!(!izin_terlarang_di_teks("fn hapus_pesan(&self) { Ok(()) }"));
+        assert!(izin_terlarang_di_teks("Permissions::ADMINISTRATOR", false));
+        assert!(izin_terlarang_di_teks("Permissions::ADMINISTRATOR", true));
+        assert!(izin_terlarang_di_teks("Permissions::ManageGuild", true));
+        assert!(izin_terlarang_di_teks("Permissions::ManageMessages", false));
+        assert!(!izin_terlarang_di_teks("Permissions::ManageMessages", true));
+        assert!(izin_terlarang_di_teks("Permissions::KickMembers", false));
+        assert!(!izin_terlarang_di_teks("Permissions::KickMembers", true));
+        assert!(izin_terlarang_di_teks("Permissions::BanMembers", false));
+        assert!(!izin_terlarang_di_teks("Permissions::BanMembers", true));
+        assert!(!izin_terlarang_di_teks("fn hapus_pesan(&self) { Ok(()) }", false));
         // Komentar tidak memicu.
         assert!(!izin_terlarang_di_teks(
-            "// Implementasi GerbangDiscord di atas HTTP serenity. Administrator\nfn x() {}"
+            "// Implementasi GerbangDiscord di atas HTTP serenity. Administrator\nfn x() {}",
+            false
         ));
         assert!(!izin_terlarang_di_teks(
-            "/* ManageMessages KICK_MEMBERS */\nfn hapus_pesan() {}"
+            "/* ManageMessages KICK_MEMBERS */\nfn hapus_pesan() {}",
+            true
         ));
         // Identifier utuh, bukan substring kata lain.
-        assert!(!izin_terlarang_di_teks("const MY_ADMINISTRATOR_X: u8 = 1;"));
-        assert!(izin_terlarang_di_teks("Permissions::KICK_MEMBERS"));
+        assert!(!izin_terlarang_di_teks(
+            "const MY_ADMINISTRATOR_X: u8 = 1;",
+            false
+        ));
+        assert!(izin_terlarang_di_teks("Permissions::KICK_MEMBERS", false));
         assert_eq!(
             kode_dari_stderr("Error: DISCORD_TOKEN belum diatur"),
             "E-TOKEN-KOSONG"
@@ -875,11 +921,34 @@ mod tests {
         assert_eq!(kode_dari_stderr("Klien Discord berhenti"), "E-GATEWAY");
         assert_eq!(kode_dari_stderr("panik lain"), "E-PENANDA");
         assert_eq!(kode_dari_stderr(""), "E-PENANDA");
-        assert!(!izin_terlarang_di_kode("# ManageGuild\nname = \"x\"", true));
-        assert!(izin_terlarang_di_kode(
-            "serenity::all::Permissions::ADMINISTRATOR",
+        assert!(!izin_terlarang_di_kode(
+            "# ManageGuild\nname = \"x\"",
+            true,
             false
         ));
+        assert!(izin_terlarang_di_kode(
+            "serenity::all::Permissions::ADMINISTRATOR",
+            false,
+            true
+        ));
+    }
+
+    #[test]
+    fn fitur_rakit_menerima_kombinasi_v02() {
+        let balok = |nama: &[&str]| nama.iter().map(|n| (*n).to_owned()).collect::<Vec<_>>();
+        assert_eq!(fitur_rakit(&balok(&["dasar"])).as_deref(), Some("dasar"));
+        assert_eq!(
+            fitur_rakit(&balok(&["jaga-grup"])).as_deref(),
+            Some("jaga-grup")
+        );
+        assert_eq!(
+            fitur_rakit(&balok(&["dasar", "jaga-grup"])).as_deref(),
+            Some("dasar,jaga-grup")
+        );
+        assert_eq!(fitur_rakit(&balok(&[])), None);
+        assert_eq!(fitur_rakit(&balok(&["musik"])), None);
+        assert_eq!(fitur_rakit(&balok(&["dasar", "dasar"])), None);
+        assert_eq!(fitur_rakit(&balok(&["balok-jaga-grup"])), None);
     }
 
     #[test]

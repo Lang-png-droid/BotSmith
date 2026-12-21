@@ -10,3 +10,4 @@ path = "src/lib.rs"
 [dependencies]
 botsmith-inti = { path = "../inti" }
 botsmith-dasar = { path = "../balok-dasar" }
+botsmith-jaga-grup = { path = "../balok-jaga-grup" }

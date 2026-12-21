@@ -1,15 +1,15 @@
-# BotSmith v0.1
+# BotSmith v0.2
 
 Bengkel untuk developer lepas yang membangun bot Discord dengan Rust. BotSmith menyediakan aturan AI, satu aplikasi MCP, kerangka Rust, dan rangka awal bot supaya bot tetap ringan, cepat, aman, dan rapi.
 
-Versi aktif: **v0.1** (Windows). v0.2 dan v1.0 hanya roadmap; rincian ada di Ekosistem Bot Rust.md bagian Roadmap.
+Versi aktif: **v0.2** (Windows). v1.0 hanya roadmap; rincian ada di Ekosistem Bot Rust.md bagian Roadmap.
 
 ## Isi bengkel
 
 - **Aturan AI** — `AGENTS.md` + 4 skill omp di `.omp/skills/`: `rencana`, `izin-aman`, `desain-embed`, `racik-rust`.
 - **MCP** — `botsmith-mcp` di `mcp/` dengan 4 tool: `rakit`, `satpam`, `uji`, `jaga_env`.
-- **Kerangka Rust** — `mesin-rust/inti/` (kartu, `KodeError`, `GerbangDiscord`), `mesin-rust/balok-dasar/` (perintah `ping`, `bantuan`), `mesin-rust/discord-tiruan/` (uji offline).
-- **Rangka awal** — `bot-saya/bot-pertama/` dengan balok `dasar` dan adaptor `serenity`.
+- **Kerangka Rust** — `mesin-rust/inti/` (kartu, tombol, `KodeError`, `GerbangDiscord`), `mesin-rust/balok-dasar/` (`ping`, `bantuan`), `mesin-rust/balok-jaga-grup/` (laporan, tombol, SQLite), `mesin-rust/discord-tiruan/` (uji offline).
+- **Rangka awal** — `bot-saya/bot-pertama/` (balok `dasar`) dan `bot-saya/bot-jaga-grup/` (balok `dasar` + `jaga-grup`), adaptor `serenity`.
 
 ## Prasyarat
 
@@ -37,7 +37,7 @@ approved_at: ""
 
 ```text
 jaga_env({ bot })
-rakit({ bot, balok: ["dasar"] })
+rakit({ bot, balok: ["dasar","jaga-grup"] })
 satpam({ bot })
 uji({ bot, mode: "tiruan" })
 uji({ bot, mode: "asli" })
@@ -80,16 +80,44 @@ Perintah bot contoh (awalan `!`, `/`, atau tanpa awalan):
 | `ping` | Kartu Pong hijau `#57F287` |
 | `bantuan` | Kartu bantuan biru `#5865F2` dengan kolom `ping` dan `bantuan` |
 
-## Batas v0.1
+### Menjalankan bot-jaga-grup manual
 
-- Hanya balok `dasar` (Perintah Dasar: baca perintah + balas pesan).
-- Tidak ada Jaga Grup, Musik, SQLite, tombol interaktif, ikon/gambar kustom, pasang-lepas balok saat runtime, atau target Linux/HP.
+Hanya setelah `rakit` dan jalankan MCP. Dari PowerShell di root proyek:
+
+```powershell
+cd C:\Project\BotSmith
+$envPath = Join-Path 'bot-saya\bot-jaga-grup' ('.' + 'env')
+Get-Content $envPath | ForEach-Object {
+  if ($_ -match '^\s*([^#=]+?)\s*=\s*(.*)\s*$') {
+    $k = $matches[1].Trim()
+    $v = $matches[2].Trim().Trim('"').Trim("'")
+    [Environment]::SetEnvironmentVariable($k, $v, 'Process')
+  }
+}
+.\target-bersama\release\bot-jaga-grup.exe
+```
+
+## Mencoba bot Jaga Grup (v0.2)
+
+`bot-saya/bot-jaga-grup/` memakai balok `dasar` + `jaga-grup`. `PLAN.md`-nya sudah disetujui pemilik.
+
+1. Token sudah diisi pemilik di berkas rahasia env bot dan `PLAN.md` sudah disetujui pemilik.
+2. Panggil MCP berurutan: `jaga_env`, `rakit({ bot: "bot-jaga-grup", balok: ["dasar","jaga-grup"] })`, `satpam`, `uji({ mode: "tiruan" })`, `uji({ mode: "asli" })`.
+3. Di server Discord, balas pesan pelanggar dengan `!lapor <alasan>` (atau awalan `!`/`/`/tanpa awalan sesuai bot). Bot membuat kartu panel dengan 4 tombol: `Peringatkan`, `Hapus pesan`, `Tendang`, `Blokir`.
+4. Hanya pelapor atau moderator yang boleh menekan tombol. Tombol aktif 300 detik; setelah itu atau setelah bot nyala ulang, tombol dinonaktifkan. Data panel dan peringatan tersimpan di `data.sqlite` (diabaikan git).
+
+## Batas v0.2
+
+- Balok `dasar` (Perintah Dasar: baca perintah + balas pesan) dan `jaga-grup` (laporan, peringatan, hapus pesan, tendang, blokir).
+- Kombinasi `rakit`: `["dasar"]`, `["jaga-grup"]`, `["dasar","jaga-grup"]`. Daftar kosong, duplikat, atau balok lain ditolak.
+- Tetap tidak ada Musik, `songbird`, ffmpeg/yt-dlp, ikon/gambar kustom, pasang-lepas balok saat runtime, atau target Linux/HP.
+- `data.sqlite` adalah data runtime; jangan di-commit atau dibagikan.
 - Semua rakitan ke `target-bersama/`; jangan buat `target/` di folder bot.
 - Lihat `## Mencoba bot musik (roadmap v1.0)` untuk rencana mencoba bot musik saat dukungan v1.0 dibuat.
 
 ## Mencoba bot musik (roadmap v1.0)
 
-BotSmith **v0.1 belum punya balok musik**. `balok-musik` ada di roadmap **v1.0** dan tidak boleh dibangun di v0.1. Bagian ini menjelaskan langkah persiapan yang boleh dilakukan sekarang dan alur yang berlaku setelah dukungan v1.0 ada.
+BotSmith **v0.2 belum punya balok musik**. `balok-musik` ada di roadmap **v1.0** dan tidak boleh dibangun di v0.2. Bagian ini menjelaskan langkah persiapan yang boleh dilakukan sekarang dan alur yang berlaku setelah dukungan v1.0 ada.
 
 1. **Siapkan rangka bot.** Salin `bot-saya/bot-pertama/` ke `bot-saya/<nama-bot-musik>/`, sesuaikan `name` di `Cargo.toml` bot, dan tambahkan path-nya ke `members` root `Cargo.toml` bila perlu.
 2. **Isi rencana.** Tulis `PLAN.md` (kategori Musik, balok `musik`, usulan dependensi baru seperti `songbird`, dan alat suara luar seperti `ffmpeg`/`yt-dlp` bila diperlukan), `PRD.md`, dan `DESIGN.md`. Front matter `PLAN.md` dimulai dengan:
@@ -103,7 +131,7 @@ approved_at: ""
 ```
 
 3. **Minta persetujuan pemilik.** Pemilik proyek mengubah `status` menjadi `disetujui`, mengisi `approved_by` + `approved_at`, dan menyetujui setiap dependensi baru (`songbird`, alat suara luar). Agen dilarang menetapkan persetujuan.
-4. **Tunggu dukungan v1.0.** `rakit` v0.1 hanya menerima `balok = ["dasar"]`; bot musik belum bisa dirakit lewat MCP sampai `mesin-rust/balok-musik/` dan `rakit` yang menerima `musik` dibuat lewat rencana v1.0 yang disetujui. Jangan bypass gate atau memakai `cargo build` langsung untuk artefak bot.
+4. **Tunggu dukungan v1.0.** `rakit` v0.2 menerima `["dasar"]`, `["jaga-grup"]`, dan `["dasar","jaga-grup"]`; bot musik belum bisa dirakit lewat MCP sampai `mesin-rust/balok-musik/` dan `rakit` yang menerima `musik` dibuat lewat rencana v1.0 yang disetujui. Jangan bypass gate atau memakai `cargo build` langsung untuk artefak bot.
 5. **Alur setelah dukungan v1.0 ada.** Panggil MCP berurutan:
 
 ```text
@@ -120,7 +148,7 @@ uji({ bot, mode: "asli" })
 ## Keamanan
 
 - Aturan approval dan `toolInterceptor` omp adalah **kebijakan agen, bukan sandbox OS**.
-- `satpam` memeriksa: pola token bocor, 7 pola wajib `.gitignore`, file rahasia kembar, izin balok terlarang di kode, status persetujuan `PLAN.md`, dan `cargo audit --deny warnings`.
+- `satpam` memeriksa: pola token bocor, 8 pola wajib `.gitignore` (termasuk `data.sqlite*`), file rahasia kembar, izin balok terlarang di kode (dengan pemisahan izin Jaga Grup), status persetujuan `PLAN.md`, dan `cargo audit --deny warnings`.
 - `satpam` tidak memeriksa izin bot di server Discord (mis. Administrator); izin server adalah keputusan pemilik server.
 - Detail error mentah hanya ke `%LOCALAPPDATA%/BotSmith/logs/<bot>.log` setelah redaksi; tidak pernah masuk embed atau balasan MCP.
 
@@ -134,23 +162,27 @@ botsmith/
 ├── mesin-rust/
 │   ├── inti/                   # Kartu, KodeError, GerbangDiscord
 │   ├── balok-dasar/            # ping, bantuan
+│   ├── balok-jaga-grup/        # laporan, tombol, SQLite
 │   └── discord-tiruan/         # GerbangDiscord tiruan + tes
 ├── mcp/                        # crate botsmith-mcp (4 tool)
-├── bot-saya/bot-pertama/       # rangka awal contoh
+├── bot-saya/
+│   ├── bot-pertama/            # rangka awal contoh
+│   └── bot-jaga-grup/          # contoh Jaga Grup v0.2 (PLAN disetujui)
 ├── arsip/                      # transkrip grill + arsip/kolaborasi (arsip, bukan aturan)
 ├── AGENTS.md
-├── Ekosistem Bot Rust.md       # spesifikasi kanonik v0.1
+├── Ekosistem Bot Rust.md       # spesifikasi kanonik v0.2
 ├── SECURITY.md
 └── README.md
 ```
 
-## Status verifikasi v0.1
+## Status verifikasi
 
-- `rakit` MCP: berhasil — `target-bersama/release/bot-pertama.exe` **3877376 byte**, sha256 `ee1c01f5649d05281f1e10953e7eecc3607f99b4ed3c4ebb101431e974973eef`.
-- `satpam`: lulus (`kode_temuan: []`, `cargo audit --deny warnings` exit 0).
-- `uji(tiruan)`: lulus — 12 passed, 0 failed.
-- `uji(asli)`: lulus — penanda `BOTSMITH_SIAP` dan `BOTSMITH_UJI_OK` terlihat; tahap akhir `asli_diizinkan`.
-- Uji manual: `ping` → Pong, `bantuan` → embed biru, terverifikasi di server tes.
+- v0.1 (historis): `bot-pertama` lulus `rakit`, `satpam`, `uji(tiruan)`, `uji(asli)`, dan uji manual `ping`/`bantuan` di server tes.
+- v0.2 MCP (`jaga_env`, `rakit`, `satpam`, `uji`) untuk `bot-jaga-grup`: lolos. `rakit({ bot: "bot-jaga-grup", balok: ["dasar","jaga-grup"] })` → `status: "berhasil"`, `exe_path: C:\Project\BotSmith\target-bersama\release\bot-jaga-grup.exe`, `size_bytes: 5045760`, `sha256: 8c47929c7db672f22564ee7f48baf693ef53c8697873a7438147fe870c53a893`.
+- `satpam`: `bot-jaga-grup` dan `bot-pertama` keduanya `status: "lulus"`, `kode_temuan: []`.
+- `uji({ bot: "bot-jaga-grup", mode: "tiruan" })`: `lulus`, `test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out`.
+- `uji({ bot: "bot-jaga-grup", mode: "asli" })`: `lulus`, `bot-jaga-grup siap: penanda terlihat` (`BOTSMITH_SIAP` dan `BOTSMITH_UJI_OK`).
+- Uji manual Jaga Grup di server Discord nyata: lulus (dilaporkan pemilik).
 
 ## Lisensi
 

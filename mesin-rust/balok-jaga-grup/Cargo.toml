@@ -1,0 +1,8 @@
+[package]
+name = "botsmith-jaga-grup"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+botsmith-inti = { path = "../inti" }
+rusqlite = { version = "0.44.0", default-features = false, features = ["bundled"] }

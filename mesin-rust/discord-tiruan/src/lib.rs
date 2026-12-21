@@ -8,6 +8,9 @@ use botsmith_inti::{GalatGerbang, GerbangDiscord, Kartu};
 pub enum Panggilan {
     Kirim { kanal: String, kartu: Kartu },
     Hapus { kanal: String, id_pesan: String },
+    Ubah { kanal: String, id_pesan: String, kartu: Kartu },
+    Tendang { guild: String, pengguna: String },
+    Blokir { guild: String, pengguna: String },
 }
 
 #[derive(Default)]
@@ -22,7 +25,7 @@ impl GerbangTiruan {
         Self::default()
     }
 
-    /// Bila diatur, setiap `kirim`/`hapus_pesan` gagal dengan galat ini.
+    /// Bila diatur, setiap pemanggilan gerbang gagal dengan galat ini.
     pub fn atur_gagal(&self, galat: Option<GalatGerbang>) {
         *self.gagal.lock().unwrap() = galat;
     }
@@ -61,6 +64,40 @@ impl GerbangDiscord for GerbangTiruan {
         self.rekam(Panggilan::Hapus {
             kanal: kanal.to_owned(),
             id_pesan: id_pesan.to_owned(),
+        });
+        Ok(())
+    }
+
+    fn ubah_pesan(&self, kanal: &str, id_pesan: &str, kartu: &Kartu) -> Result<(), GalatGerbang> {
+        if let Some(galat) = self.gagal.lock().unwrap().clone() {
+            return Err(galat);
+        }
+        self.rekam(Panggilan::Ubah {
+            kanal: kanal.to_owned(),
+            id_pesan: id_pesan.to_owned(),
+            kartu: kartu.clone(),
+        });
+        Ok(())
+    }
+
+    fn tendang(&self, guild: &str, pengguna: &str) -> Result<(), GalatGerbang> {
+        if let Some(galat) = self.gagal.lock().unwrap().clone() {
+            return Err(galat);
+        }
+        self.rekam(Panggilan::Tendang {
+            guild: guild.to_owned(),
+            pengguna: pengguna.to_owned(),
+        });
+        Ok(())
+    }
+
+    fn blokir(&self, guild: &str, pengguna: &str) -> Result<(), GalatGerbang> {
+        if let Some(galat) = self.gagal.lock().unwrap().clone() {
+            return Err(galat);
+        }
+        self.rekam(Panggilan::Blokir {
+            guild: guild.to_owned(),
+            pengguna: pengguna.to_owned(),
         });
         Ok(())
     }

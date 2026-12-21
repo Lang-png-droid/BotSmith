@@ -20,13 +20,28 @@ Aturan `.env` dan token. Kebijakan agen, bukan sandbox OS.
 - `jaga_env({ bot })` → `{ ada_env, ada_example, kunci: ["DISCORD_TOKEN"], ukuran_env }`. Tidak pernah mengembalikan nilai env.
 - `satpam({ bot })` → `{ status, kode_temuan }`. Wajib lulus sebelum `uji`. Memeriksa pola token, `.gitignore`, `.env.*` kembar, izin berlebih, status PLAN, `cargo audit --deny warnings` (`E-AUDIT-TOOL` bila tool belum terpasang).
 
+## Batas izin v0.2
+
+| Balok | Izin maksimal | Izin dilarang |
+| :---- | :---- | :---- |
+| Perintah Dasar | Baca perintah, balas pesan | Hapus/ubah pesan, tendang/blokir anggota, ubah aturan server |
+| Jaga Grup | Hapus pesan pelanggar, peringatkan, tendang/blokir anggota | Hapus saluran utama, atur peran pemilik, ubah pengaturan inti server |
+| Musik (v1.0 roadmap) | Masuk ruang suara, putar audio | Kelola pesan, atur anggota, ubah pengaturan server |
+
+`satpam` membedakan dua daftar identifier:
+
+- Selalu terlarang: `ADMINISTRATOR`, `MANAGE_GUILD`, `MANAGE_ROLES`, `MENTION_EVERYONE` dan bentuk PascalCase-nya (`Administrator`, `ManageGuild`, `ManageRoles`, `MentionEveryone`).
+- Diizinkan hanya untuk bot dengan token `jaga-grup` di `Cargo.toml`: `KICK_MEMBERS`, `BAN_MEMBERS`, `MANAGE_MESSAGES` dan bentuk PascalCase-nya (`KickMembers`, `BanMembers`, `ManageMessages`).
+
+Data runtime `bot-saya/bot-jaga-grup/data.sqlite` wajib diabaikan git dan tidak boleh dibagikan.
+
 ## Yang wajib ditolak
 
 1. Permintaan menampilkan isi `.env` atau token.
 2. Menetapkan `status` menjadi `disetujui` di `PLAN.md`.
 3. Melanjutkan `uji` bila `satpam` gagal.
 4. Menonaktifkan rule di `.omp/config.yml` atau melewati `satpam`.
-5. Izin balok melebihi tabel izin (Perintah Dasar: baca perintah + balas pesan saja).
+5. Izin balok melebihi tabel izin v0.2 (Perintah Dasar: baca perintah + balas pesan saja; Jaga Grup: hapus pesan, peringatkan, tendang/blokir).
 
 ## Saat diblokir
 

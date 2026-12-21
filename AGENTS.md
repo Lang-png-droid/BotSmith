@@ -14,24 +14,25 @@ Repo ini adalah **BotSmith v0.1** — ekosistem pembuat bot Discord Rust di Wind
 2. **Jangan pernah menetapkan `status` menjadi `disetujui`** di `PLAN.md`. Persetujuan hanya oleh pemilik proyek. Front matter awal: `status: draf`, `approved_by: ""`, `approved_at: ""`.
 3. **Selalu build lewat MCP `rakit`**, bukan `cargo build` langsung untuk artefak bot. `rakit` menolak bila PLAN belum disetujui.
 4. **Jalankan `satpam` sebelum `uji`.** `uji(mode: "asli")` hanya setelah `satpam` dan `uji(tiruan)` lulus.
-5. **Jangan menambah dependensi baru tanpa persetujuan pemilik.** Dependensi yang sudah disetujui untuk v0.1: `serenity`, `tokio`, `rmcp`, `dotenvy`, serta `serde`, `serde_json`, `sha2` khusus crate `mcp/`.
-6. **Jangan membangun fitur v0.2/v1.0 di v0.1**: tidak ada `balok-jaga-grup`, `balok-musik`, SQLite, tombol interaktif, ikon/gambar kustom, pasang-lepas runtime, target Linux/HP.
-7. **Batas kartu berasal dari `mesin-rust/inti/src/kartu.rs`** dan wajib sama dengan `DESIGN.md`. Jangan membuat angka batas baru di tempat lain.
+5. **Jangan menambah dependensi baru tanpa persetujuan pemilik.** Dependensi yang sudah disetujui: v0.1 — `serenity`, `tokio`, `rmcp`, `dotenvy`, serta `serde`, `serde_json`, `sha2` khusus crate `mcp/`; v0.2 — `rusqlite` dengan `default-features = false`, `features = ["bundled"]`.
+6. **Jangan membangun fitur v1.0 di v0.2**: v0.2 mengizinkan `balok-jaga-grup`, SQLite, dan tombol interaktif; tetap dilarang `balok-musik`, `songbird`, ffmpeg/yt-dlp, ikon/gambar kustom, pasang-lepas runtime, target Linux/HP.
+7. **Batas kartu berasal dari `mesin-rust/inti/src/kartu.rs`** dan wajib sama dengan `DESIGN.md`, termasuk `TOMBOL_MAKS`, `LABEL_TOMBOL_MAKS`, dan `ID_TOMBOL_MAKS`. Jangan membuat angka batas baru di tempat lain.
 8. **Jangan menampilkan detail error mentah** di embed atau balasan MCP; hanya `Kode: E-NNNN` + pesan ≤ 80 karakter. Detail ke `%LOCALAPPDATA%/BotSmith/logs/<bot>.log` setelah redaksi.
 9. **Jangan menjalankan omp dari dalam folder bot** (`bot-saya/<bot>/`) karena omp memuat `.env` terdekat.
 10. **Jangan membuat folder `target/`** di dalam `bot-saya/<bot>/`; semua rakitan ke `target-bersama/`.
 
 ## Bot musik (roadmap v1.0)
 
-BotSmith v0.1 **belum punya balok musik**. `balok-musik` ada di roadmap v1.0 dan tidak boleh dibangun di v0.1; aturan keras 6 tetap berlaku. Bagian ini hanya panduan untuk teman/pengguna yang ingin mencoba membuat bot musik lewat rencana yang disetujui pemilik.
+BotSmith v0.2 **belum punya balok musik**. `balok-musik` ada di roadmap v1.0 dan tidak boleh dibangun di v0.2; aturan keras 6 tetap berlaku. Bagian ini hanya panduan untuk teman/pengguna yang ingin mencoba membuat bot musik lewat rencana yang disetujui pemilik.
 
-### Langkah rencana (di v0.1)
+### Langkah rencana (di v0.2)
 
 1. Buat rencana terpisah di `bot-saya/<bot>/` dengan `PLAN.md`, `PRD.md`, dan `DESIGN.md`.
 2. Front matter `PLAN.md` mulai `status: draf`, `approved_by: ""`, `approved_at: ""`.
 3. `PLAN.md` menyebut kategori Musik dan balok yang dibutuhkan (`balok-musik`), serta dependensi dan alat suara luar yang diperlukan.
 4. `PRD.md` dan `DESIGN.md` menyebut kategori Musik dan balok yang dibutuhkan.
 5. Berhenti dan tunggu pemilik sebelum lanjut ke `rakit`.
+6. Untuk Jaga Grup, gunakan `bot-saya/bot-jaga-grup/`; `PLAN.md`-nya tetap draf sampai pemilik menyetujui.
 
 ### Persetujuan pemilik
 
@@ -44,9 +45,9 @@ BotSmith v0.1 **belum punya balok musik**. `balok-musik` ada di roadmap v1.0 dan
 - Dilarang: mengelola pesan, mengatur anggota, mengubah pengaturan server.
 - Tabel "Batas izin per balok" tetap acuan; `satpam` menolak identifier izin terlarang (`E-IZIN-BALOK`).
 
-### Batasan `rakit` v0.1
+### Batasan `rakit` v0.2
 
-- `rakit` v0.1 hanya menerima `balok = ["dasar"]`; daftar kosong atau balok lain ditolak.
+- `rakit` v0.2 menerima `["dasar"]`, `["jaga-grup"]`, dan `["dasar","jaga-grup"]`; kosong, duplikat, atau balok lain ditolak.
 - Sampai dukungan v1.0 dibuat lewat rencana yang disetujui, bot musik belum bisa dirakit lewat MCP.
 - Jangan mengakali gate atau memakai `cargo build` langsung untuk artefak bot. Aturan keras 3 tetap berlaku.
 
