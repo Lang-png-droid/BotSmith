@@ -15,10 +15,14 @@ fn balok_aktif_terdaftar() {
     assert_eq!(BALOK_AKTIF, ["dasar"]);
     assert_eq!(BALOK_JAGA_GRUP, ["jaga-grup"]);
     let gerbang = GerbangTiruan::baru();
-    assert!(botsmith_dasar::jalankan(&gerbang, "umum", "jaga-grup").unwrap()
-        == botsmith_dasar::Hasil::TidakDikenal);
-    assert!(botsmith_dasar::jalankan(&gerbang, "umum", "musik").unwrap()
-        == botsmith_dasar::Hasil::TidakDikenal);
+    assert!(
+        botsmith_dasar::jalankan(&gerbang, "umum", "jaga-grup").unwrap()
+            == botsmith_dasar::Hasil::TidakDikenal
+    );
+    assert!(
+        botsmith_dasar::jalankan(&gerbang, "umum", "musik").unwrap()
+            == botsmith_dasar::Hasil::TidakDikenal
+    );
     let simpanan = botsmith_jaga_grup::Simpanan::dalam_memori("uji-fitur").unwrap();
     let konteks = botsmith_jaga_grup::KonteksPesan {
         guild: String::new(),
@@ -27,8 +31,10 @@ fn balok_aktif_terdaftar() {
         moderator: false,
         balasan: None,
     };
-    assert!(botsmith_jaga_grup::jalankan(&gerbang, &simpanan, "ping", &konteks).unwrap()
-        == botsmith_jaga_grup::Hasil::TidakDikenal);
+    assert!(
+        botsmith_jaga_grup::jalankan(&gerbang, &simpanan, "ping", &konteks).unwrap()
+            == botsmith_jaga_grup::Hasil::TidakDikenal
+    );
     assert_eq!(gerbang.jumlah(), 0);
 }
 
@@ -48,11 +54,20 @@ fn manifest_tidak_memasukkan_balok_tidak_aktif() {
         "bot-saya/bot-pertama",
         "bot-saya/bot-jaga-grup",
     ] {
-        assert!(workspace.contains(anggota), "anggota workspace hilang: {anggota}");
+        assert!(
+            workspace.contains(anggota),
+            "anggota workspace hilang: {anggota}"
+        );
     }
     for terlarang in ["balok-musik", "songbird"] {
-        assert!(!workspace.contains(terlarang), "ada balok tidak aktif: {terlarang}");
-        assert!(!bot.contains(terlarang), "ada balok tidak aktif: {terlarang}");
+        assert!(
+            !workspace.contains(terlarang),
+            "ada balok tidak aktif: {terlarang}"
+        );
+        assert!(
+            !bot.contains(terlarang),
+            "ada balok tidak aktif: {terlarang}"
+        );
     }
     assert!(bot.contains("default = []"));
     assert!(bot.contains("dasar = [\"dep:botsmith-dasar\"]"));

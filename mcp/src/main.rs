@@ -80,6 +80,7 @@ struct HasilRakit {
     exe_path: String,
     size_bytes: u64,
     sha256: String,
+    alasan: String,
 }
 
 #[derive(Debug, Serialize, schemars::JsonSchema)]
@@ -142,10 +143,7 @@ fn folder_bot(bot: &str) -> Result<PathBuf, String> {
 fn sha256(isi: &[u8]) -> String {
     let mut h = Sha256::new();
     h.update(isi);
-    h.finalize()
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect()
+    h.finalize().iter().map(|b| format!("{b:02x}")).collect()
 }
 
 fn baca_plan(folder: &Path) -> Option<String> {
@@ -195,7 +193,9 @@ fn muat_status(folder: &Path) -> StatusBot {
         .ok()
         .and_then(|s| serde_json::from_str(&s).ok());
     let mut status = match tersimpan {
-        Some(s) if s.hash_plan == hash && !hash.is_empty() && TAHAP.contains(&s.tahap.as_str()) => s,
+        Some(s) if s.hash_plan == hash && !hash.is_empty() && TAHAP.contains(&s.tahap.as_str()) => {
+            s
+        }
         _ => StatusBot {
             tahap: if disetujui { "disetujui" } else { "draf" }.into(),
             hash_plan: hash,
@@ -254,6 +254,72 @@ fn jalankan_cargo(args: &[&str]) -> std::io::Result<std::process::Output> {
         .args(args)
         .current_dir(akar())
         .output()
+}
+
+fn proses_berjalan(paket: &str) -> bool {
+    if !cfg!(windows) {
+        return false;
+    }
+    let gambar = format!("{paket}.exe");
+    let filter = format!("IMAGENAME eq {gambar}");
+    Command::new("tasklist")
+        .args(["/FI", &filter, "/NH"])
+        .output()
+        .is_ok_and(|output| {
+            String::from_utf8_lossy(&output.stdout)
+                .to_ascii_lowercase()
+                .contains(&gambar.to_ascii_lowercase())
+        })
+}
+
+fn kode_gagal_build(stderr: &str) -> &'static str {
+    let teks = stderr.to_ascii_lowercase();
+    if teks.contains("failed to remove file")
+        || teks.contains("access is denied")
+        || teks.contains("os error 5")
+    {
+        "E-EXE-TERKUNCI"
+    } else {
+        "E-BUILD-GAGAL"
+    }
+}
+
+fn kode_audit_gagal(teks: &str) -> &'static str {
+    let teks = teks.to_ascii_lowercase();
+    if teks.contains("no such command") {
+        "E-AUDIT-TOOL"
+    } else if teks.contains("failed to fetch")
+        || teks.contains("failed to update")
+        || teks.contains("could not resolve")
+        || teks.contains("timed out")
+        || teks.contains("network failure")
+    {
+        "E-AUDIT-NETWORK"
+    } else {
+        "E-AUDIT-GAGAL"
+    }
+}
+
+fn jalankan_audit() -> Result<(), &'static str> {
+    for percobaan in 0..2 {
+        match jalankan_cargo(&["audit", "--deny", "warnings"]) {
+            Ok(output) if output.status.success() => return Ok(()),
+            Ok(output) => {
+                let teks = format!(
+                    "{}{}",
+                    String::from_utf8_lossy(&output.stdout),
+                    String::from_utf8_lossy(&output.stderr)
+                );
+                let kode = kode_audit_gagal(&teks);
+                if kode == "E-AUDIT-NETWORK" && percobaan == 0 {
+                    continue;
+                }
+                return Err(kode);
+            }
+            Err(_) => return Err("E-AUDIT-TOOL"),
+        }
+    }
+    Err("E-AUDIT-NETWORK")
 }
 
 fn hitung(baris: &str, label: &str) -> usize {
@@ -405,9 +471,7 @@ fn ada_token(teks: &str, token: &str) -> bool {
     let t = token.as_bytes();
     let batas = |x: u8| !(x.is_ascii_alphanumeric() || x == b'_');
     b.windows(t.len()).enumerate().any(|(i, w)| {
-        w == t
-            && (i == 0 || batas(b[i - 1]))
-            && (i + t.len() == b.len() || batas(b[i + t.len()]))
+        w == t && (i == 0 || batas(b[i - 1])) && (i + t.len() == b.len() || batas(b[i + t.len()]))
     })
 }
 
@@ -416,10 +480,7 @@ fn izin_terlarang_di_kode(teks: &str, pagar_hash: bool, jaga_grup: bool) -> bool
     IZIN_SELALU_TERLARANG
         .iter()
         .any(|izin| ada_token(&bersih, izin))
-        || (!jaga_grup
-            && IZIN_JAGA_GRUP
-                .iter()
-                .any(|izin| ada_token(&bersih, izin)))
+        || (!jaga_grup && IZIN_JAGA_GRUP.iter().any(|izin| ada_token(&bersih, izin)))
 }
 
 fn izin_terlarang_di_teks(teks: &str, jaga_grup: bool) -> bool {
@@ -455,7 +516,8 @@ fn izin_terlarang_di_folder(folder: &Path) -> bool {
         });
     pindai_rs(&src, jaga_grup)
         || (cargo.is_file()
-            && fs::read_to_string(&cargo).is_ok_and(|s| izin_terlarang_di_kode(&s, true, jaga_grup)))
+            && fs::read_to_string(&cargo)
+                .is_ok_and(|s| izin_terlarang_di_kode(&s, true, jaga_grup)))
 }
 
 fn fitur_rakit(balok: &[String]) -> Option<String> {
@@ -564,7 +626,8 @@ fn memuat_token(baris: &str) -> bool {
             }
             if (k - j - 1) >= 6 && k < b.len() && b[k] == b'.' {
                 let mut l = k + 1;
-                while l < b.len() && (b[l].is_ascii_alphanumeric() || b[l] == b'_' || b[l] == b'-') {
+                while l < b.len() && (b[l].is_ascii_alphanumeric() || b[l] == b'_' || b[l] == b'-')
+                {
                     l += 1;
                 }
                 if l - k - 1 >= 20 {
@@ -621,30 +684,44 @@ impl ServerBotSmith {
         Self
     }
 
-    #[tool(name = "rakit", description = "Rakit bot dengan balok dasar dan/atau jaga-grup setelah PLAN disetujui")]
+    #[tool(
+        name = "rakit",
+        description = "Rakit bot dengan balok dasar dan/atau jaga-grup setelah PLAN disetujui"
+    )]
     fn rakit(&self, Parameters(arg): Parameters<ArgRakit>) -> Json<HasilRakit> {
-        let gagal = HasilRakit {
-            status: "ditolak".into(),
-            exe_path: String::new(),
-            size_bytes: 0,
-            sha256: String::new(),
+        let gagal = |alasan: &str| {
+            Json(HasilRakit {
+                status: "ditolak".into(),
+                exe_path: String::new(),
+                size_bytes: 0,
+                sha256: String::new(),
+                alasan: alasan.into(),
+            })
         };
-        let Ok(folder) = folder_bot(&arg.bot) else {
-            return Json(gagal);
+        let folder = match folder_bot(&arg.bot) {
+            Ok(folder) => folder,
+            Err(kode) => return gagal(&kode),
         };
         let Some(fitur) = fitur_rakit(&arg.balok) else {
-            return Json(gagal);
+            return gagal("E-BALOK");
         };
         let Some(plan) = baca_plan(&folder) else {
-            return Json(gagal);
+            return gagal("E-PLAN");
         };
         if !plan_disetujui(&plan) {
-            return Json(gagal);
+            return gagal("E-PLAN");
         }
         let mut status = muat_status(&folder);
         naikkan(&folder, &mut status, "disetujui");
         let paket = nama_paket(&folder, &arg.bot);
-        let Ok(output) = jalankan_cargo(&[
+        let mut exe = akar().join("target-bersama").join("release").join(&paket);
+        if cfg!(windows) {
+            exe.set_extension("exe");
+        }
+        if proses_berjalan(&paket) {
+            return gagal("E-EXE-TERKUNCI");
+        }
+        let output = match jalankan_cargo(&[
             "build",
             "-p",
             &paket,
@@ -652,18 +729,16 @@ impl ServerBotSmith {
             "--no-default-features",
             "--features",
             &fitur,
-        ]) else {
-            return Json(gagal);
+        ]) {
+            Ok(output) => output,
+            Err(_) => return gagal("E-CARGO"),
         };
         if !output.status.success() {
-            return Json(gagal);
-        }
-        let mut exe = akar().join("target-bersama").join("release").join(&paket);
-        if cfg!(windows) {
-            exe.set_extension("exe");
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            return gagal(kode_gagal_build(&stderr));
         }
         let Ok(meta) = fs::metadata(&exe) else {
-            return Json(gagal);
+            return gagal("E-ARTEFAK");
         };
         let isi = fs::read(&exe).unwrap_or_default();
         Json(HasilRakit {
@@ -671,10 +746,14 @@ impl ServerBotSmith {
             exe_path: exe.to_string_lossy().into_owned(),
             size_bytes: meta.len(),
             sha256: sha256(&isi),
+            alasan: String::new(),
         })
     }
 
-    #[tool(name = "satpam", description = "Periksa token, izin, PLAN, dan cargo audit")]
+    #[tool(
+        name = "satpam",
+        description = "Periksa token, izin, PLAN, dan cargo audit"
+    )]
     fn satpam(&self, Parameters(arg): Parameters<ArgBot>) -> Json<HasilSatpam> {
         let mut temuan: Vec<String> = Vec::new();
         let folder = match folder_bot(&arg.bot) {
@@ -711,21 +790,8 @@ impl ServerBotSmith {
             Some(plan) if plan_disetujui(&plan) => {}
             _ => temuan.push("E-PLAN".into()),
         }
-        match jalankan_cargo(&["audit", "--deny", "warnings"]) {
-            Ok(output) if output.status.success() => {}
-            Ok(output) => {
-                let teks = format!(
-                    "{}{}",
-                    String::from_utf8_lossy(&output.stdout),
-                    String::from_utf8_lossy(&output.stderr)
-                );
-                if teks.contains("no such command") {
-                    temuan.push("E-AUDIT-TOOL".into());
-                } else {
-                    temuan.push("E-AUDIT-GAGAL".into());
-                }
-            }
-            Err(_) => temuan.push("E-AUDIT-TOOL".into()),
+        if let Err(kode) = jalankan_audit() {
+            temuan.push(kode.into());
         }
         temuan.sort();
         temuan.dedup();
@@ -743,7 +809,10 @@ impl ServerBotSmith {
         }
     }
 
-    #[tool(name = "uji", description = "Uji tiruan atau uji asli setelah satpam lulus")]
+    #[tool(
+        name = "uji",
+        description = "Uji tiruan atau uji asli setelah satpam lulus"
+    )]
     fn uji(&self, Parameters(arg): Parameters<ArgUji>) -> Json<HasilUji> {
         let hasil = |status: &str, ringkasan: String| {
             Json(HasilUji {
@@ -799,7 +868,10 @@ impl ServerBotSmith {
         }
     }
 
-    #[tool(name = "jaga_env", description = "Laporkan keberadaan berkas rahasia tanpa mengembalikan nilainya")]
+    #[tool(
+        name = "jaga_env",
+        description = "Laporkan keberadaan berkas rahasia tanpa mengembalikan nilainya"
+    )]
     fn jaga_env(&self, Parameters(arg): Parameters<ArgBot>) -> Json<HasilJagaEnv> {
         let folder =
             folder_bot(&arg.bot).unwrap_or_else(|_| akar().join("bot-saya").join("tidak-ada"));
@@ -832,7 +904,8 @@ mod tests {
     #[test]
     fn front_matter_dan_nama_bot() {
         let kunci_status = "status";
-        let plan = format!("---\n{kunci_status}: disetujui\napproved_by: pemilik\n---\n# Rencana\n");
+        let plan =
+            format!("---\n{kunci_status}: disetujui\napproved_by: pemilik\n---\n# Rencana\n");
         assert!(plan_disetujui(&plan));
         let draf = format!("---\n{kunci_status}: draf\napproved_by: pemilik\n---");
         assert!(!plan_disetujui(&draf));
@@ -840,7 +913,9 @@ mod tests {
         assert!(!plan_disetujui(&kosong));
         assert!(nama_bot_valid("bot-pertama"));
         assert!(!nama_bot_valid("../rahasia"));
-        assert!(memuat_token("MTIzNDU2Nzg5MDEyMzQ1Njc4.AbcDef.abcdefghijklmnopqrstuvwx"));
+        assert!(memuat_token(
+            "MTIzNDU2Nzg5MDEyMzQ1Njc4.AbcDef.abcdefghijklmnopqrstuvwx"
+        ));
         assert!(!memuat_token("DISCORD_TOKEN="));
     }
 
@@ -894,7 +969,10 @@ mod tests {
         assert!(!izin_terlarang_di_teks("Permissions::KickMembers", true));
         assert!(izin_terlarang_di_teks("Permissions::BanMembers", false));
         assert!(!izin_terlarang_di_teks("Permissions::BanMembers", true));
-        assert!(!izin_terlarang_di_teks("fn hapus_pesan(&self) { Ok(()) }", false));
+        assert!(!izin_terlarang_di_teks(
+            "fn hapus_pesan(&self) { Ok(()) }",
+            false
+        ));
         // Komentar tidak memicu.
         assert!(!izin_terlarang_di_teks(
             "// Implementasi GerbangDiscord di atas HTTP serenity. Administrator\nfn x() {}",
@@ -921,6 +999,26 @@ mod tests {
         assert_eq!(kode_dari_stderr("Klien Discord berhenti"), "E-GATEWAY");
         assert_eq!(kode_dari_stderr("panik lain"), "E-PENANDA");
         assert_eq!(kode_dari_stderr(""), "E-PENANDA");
+        assert_eq!(
+            kode_gagal_build("error: failed to remove file `x.exe`\n\nCaused by:\n  Access is denied. (os error 5)"),
+            "E-EXE-TERKUNCI"
+        );
+        assert_eq!(
+            kode_gagal_build("error[E0425]: cannot find value"),
+            "E-BUILD-GAGAL"
+        );
+        assert_eq!(
+            kode_audit_gagal("error: no such command: `audit`"),
+            "E-AUDIT-TOOL"
+        );
+        assert_eq!(
+            kode_audit_gagal("error: failed to fetch advisory database"),
+            "E-AUDIT-NETWORK"
+        );
+        assert_eq!(
+            kode_audit_gagal("error: vulnerability found"),
+            "E-AUDIT-GAGAL"
+        );
         assert!(!izin_terlarang_di_kode(
             "# ManageGuild\nname = \"x\"",
             true,

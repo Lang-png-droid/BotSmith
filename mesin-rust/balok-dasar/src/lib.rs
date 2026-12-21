@@ -16,10 +16,7 @@ pub fn jalankan(
     kanal: &str,
     masukan: &str,
 ) -> Result<Hasil, GalatGerbang> {
-    let perintah = masukan
-        .trim()
-        .trim_start_matches(['!', '/'])
-        .to_lowercase();
+    let perintah = masukan.trim().trim_start_matches(['!', '/']).to_lowercase();
     let kartu = match perintah.as_str() {
         "ping" => kartu_ping(),
         "bantuan" => kartu_bantuan(),
@@ -30,10 +27,14 @@ pub fn jalankan(
 }
 
 pub fn kartu_ping() -> Kartu {
-    Kartu::baru(Status::Berhasil, "Pong", "Bot hidup dan siap menerima perintah.")
-        .dengan_kaki("BotSmith v0.1")
-        .siap()
-        .expect("kartu ping selalu sah")
+    Kartu::baru(
+        Status::Berhasil,
+        "Pong",
+        "Bot hidup dan siap menerima perintah.",
+    )
+    .dengan_kaki("BotSmith v0.1")
+    .siap()
+    .expect("kartu ping selalu sah")
 }
 
 pub fn kartu_bantuan() -> Kartu {

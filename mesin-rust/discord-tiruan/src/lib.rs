@@ -6,11 +6,27 @@ use botsmith_inti::{GalatGerbang, GerbangDiscord, Kartu};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Panggilan {
-    Kirim { kanal: String, kartu: Kartu },
-    Hapus { kanal: String, id_pesan: String },
-    Ubah { kanal: String, id_pesan: String, kartu: Kartu },
-    Tendang { guild: String, pengguna: String },
-    Blokir { guild: String, pengguna: String },
+    Kirim {
+        kanal: String,
+        kartu: Kartu,
+    },
+    Hapus {
+        kanal: String,
+        id_pesan: String,
+    },
+    Ubah {
+        kanal: String,
+        id_pesan: String,
+        kartu: Kartu,
+    },
+    Tendang {
+        guild: String,
+        pengguna: String,
+    },
+    Blokir {
+        guild: String,
+        pengguna: String,
+    },
 }
 
 #[derive(Default)]

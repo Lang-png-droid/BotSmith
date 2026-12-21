@@ -291,7 +291,7 @@ bot-saya/**/data.sqlite*
 - File `.env.*` selain `.env.example` (mis. `.env.backup`) di folder bot: diblokir dengan `E-ENV-GANDA`; isi file tidak pernah dibaca.
 - Izin berlebih melebihi batas tabel: `satpam` memindai file `.rs` di `bot-saya/<bot>/src/` dan `Cargo.toml` bot. Identifier selalu terlarang: `ADMINISTRATOR`, `MANAGE_GUILD`, `MANAGE_ROLES`, `MENTION_EVERYONE` dan bentuk PascalCase-nya (`Administrator`, `ManageGuild`, `ManageRoles`, `MentionEveryone`). Identifier khusus Jaga Grup: `KICK_MEMBERS`, `BAN_MEMBERS`, `MANAGE_MESSAGES` dan bentuk PascalCase-nya (`KickMembers`, `BanMembers`, `ManageMessages`); diizinkan hanya bila `Cargo.toml` bot memuat token `jaga-grup`. Bila ditemukan dilaporkan `E-IZIN-BALOK`. No-op `hapus_pesan` tidak memicu.
 - Status persetujuan `PLAN.md` bukan `disetujui` / `approved_by` kosong.
-- `cargo audit --deny warnings` gagal atau `cargo-audit` tidak terpasang (`E-AUDIT-TOOL`).
+- `cargo audit --deny warnings` gagal (`E-AUDIT-GAGAL`), gagal mengambil advisory DB setelah retry (`E-AUDIT-NETWORK`), atau `cargo-audit` tidak terpasang (`E-AUDIT-TOOL`).
 - `satpam` tidak pernah mengembalikan isi file sensitif.
 - `kode_temuan` (mis. `E-AUDIT-TOOL`) adalah kode temuan MCP, namespace terpisah dari kode error kartu `KodeError` (`E-NNNN`, `KODE_ERROR_MAKS` = 8). Panjang kode temuan MCP tidak dibatasi `KODE_ERROR_MAKS`.
 
@@ -374,13 +374,14 @@ Satu aplikasi MCP Rust stdio, crate `botsmith-mcp` di `mcp/`. Empat tool dengan 
 ### 1. `rakit`
 
 ```text
-rakit({ bot, balok }) -> { status, exe_path, size_bytes, sha256 }
+rakit({ bot, balok }) -> { status, exe_path, size_bytes, sha256, alasan }
 ```
 
 - Menerima tepat `["dasar"]`, `["jaga-grup"]`, atau `["dasar","jaga-grup"]`. Daftar kosong, duplikat, atau balok lain (termasuk `musik`) ditolak.
 - Menolak bila `status` PLAN bukan `disetujui` atau `approved_by` kosong.
 - Build: `--no-default-features --features <fitur>` (`dasar`, `jaga-grup`, atau `dasar,jaga-grup`).
 - Artefak ke `target-bersama/release/`.
+- Saat ditolak, `alasan` berisi kode pendek: `E-EXE-TERKUNCI` (exe bot masih berjalan), `E-BUILD-GAGAL`/`E-CARGO`, `E-PLAN`, `E-BALOK`, `E-ARTEFAK`, atau kode nama bot.
 
 ### 2. `satpam`
 
@@ -391,7 +392,7 @@ satpam({ bot }) -> { status, kode_temuan: string[] }
 - Memeriksa: pola token di kode/teks, 8 pola wajib root `.gitignore` (`E-GITIGNORE:<pola>`), file `.env.*` selain `.env.example` di folder bot (`E-ENV-GANDA`), izin balok terlarang di `.rs` `bot-saya/<bot>/src/` dan `Cargo.toml` bot (`E-IZIN-BALOK`, dengan pemisahan izin selalu terlarang vs izin khusus Jaga Grup), izin file `.env` (Unix mode bits; Windows no-op), status persetujuan PLAN, `cargo audit --deny warnings`.
 - `satpam` tidak memeriksa izin bot di server Discord (mis. Administrator); itu keputusan pemilik server dan di luar jangkauan MCP.
 - Tidak pernah mengembalikan isi file sensitif.
-- Blokir bila `cargo-audit` tidak terpasang (`E-AUDIT-TOOL`).
+- Blokir bila `cargo-audit` tidak terpasang (`E-AUDIT-TOOL`), bila audit gagal karena jaringan setelah retry (`E-AUDIT-NETWORK`), atau karena temuan (`E-AUDIT-GAGAL`).
 - `kode_temuan` (mis. `E-AUDIT-TOOL`) adalah kode temuan MCP, namespace terpisah dari `KodeError` kartu (`E-NNNN`, `KODE_ERROR_MAKS` = 8).
 
 ### 3. `uji`
@@ -438,44 +439,15 @@ Perubahan `hash_plan` (hash `PLAN.md`) membatalkan semua tahap lulus (kembali ke
 
 ---
 
-## Kriteria Selesai v0.1 (historis)
+## Kriteria Selesai Versi Lama (historis)
 
-1. Tidak ada referensi aktif ke definisi versi lama, loker rahasia Windows, layanan brankas MCP, cakupan versi lama, SQLite, musik, tombol, atau ikon kustom di spesifikasi v0.1.
-2. `cargo build -p bot-pertama --release --no-default-features --features dasar` sukses; artefak ada di `target-bersama/release/bot-pertama.exe`; tidak ada `bot-saya/bot-pertama/target/`. Terukur: `cargo build --workspace` sukses dan artefak ada.
-3. Ukuran biner diukur dan dicatat lewat `rakit` MCP: **3877376 byte** (sekitar 3.7 MB), sha256 `ee1c01f5649d05281f1e10953e7eecc3607f99b4ed3c4ebb101431e974973eef`; hipotesis 5–12 MB tidak terpenuhi (biner jauh lebih kecil).
-4. `cargo test -p botsmith-uji` lulus untuk batas kartu, unicode, error redaction, dan feature gating. Terukur: 12 passed, 0 failed.
-5. `cargo audit --deny warnings` lulus — **TERPENUHI**: exit 0, 1667 advisori dimuat, **213 crate dependensi** dipindai, 0 advisori. Tujuh temuan `rustls`/`rustls-webpki` sebelumnya hilang setelah perbaikan TLS di atas.
-6. `jaga_env` tidak pernah mengembalikan nilai token; percobaan agen membaca `.env` diblokir oleh interceptor.
-7. `uji(asli)` menolak sebelum `satpam`; `uji(tiruan)` lulus. `uji(asli)` dijalankan lewat MCP setelah `satpam` dan `uji(tiruan)` lulus: penanda `BOTSMITH_SIAP` terlihat (~2.4 dtk), status `lulus`, tahap `asli_diizinkan`. Percobaan sebelumnya sempat gagal `E-GATEWAY` sebelum token diganti.
-
-Status verifikasi terukur saat ini: `rakit` MCP berhasil (artefak `target-bersama/release/bot-pertama.exe` **3877376 byte** (sekitar 3.7 MB), sha256 `ee1c01f5649d05281f1e10953e7eecc3607f99b4ed3c4ebb101431e974973eef`); `satpam` lulus (`kode_temuan: []`, `cargo audit --deny warnings` exit 0: 1667 advisori dimuat, 213 crate dependensi dipindai, 0 advisori); `uji(tiruan)` lulus dengan 12 passed, 0 failed; `uji(asli)` lulus (`bot-pertama siap: penanda terlihat`), tahap akhir `asli_diizinkan`; `cargo build --workspace` sukses; smoke test stdio MCP mendaftarkan 4 tool. Semua kriteria v0.1 terpenuhi kecuali hipotesis ukuran 5–12 MB yang tetap tidak tercapai.
+Kriteria selesai v0.1 dan v0.2 dipindahkan ke `arsip/sejarah-versi.md`.
 
 ---
 
 ## Roadmap
 
 Roadmap bukan izin untuk membangun fitur yang belum aktif. Versi aktif tetap v0.3; v1.0 belum aktif sampai rencana v1.0 disetujui pemilik. Urutan versi setelah v0.1 adalah v0.2, v0.3, lalu v1.0.
-
-### v0.2 — Jaga Grup, data, tombol (selesai)
-
-Tujuan: membuktikan bot bisa menyimpan data dan mengatur tombol dengan aman.
-
-Cakupan:
-- `mesin-rust/balok-jaga-grup/`: menghapus pesan pelanggar, memberi peringatan, mengeluarkan/memblokir anggota. Dilarang: menghapus saluran utama, mengatur peran pemilik, mengubah pengaturan inti server.
-- Penyimpanan `SQLite` (`data.sqlite`); dependensi `rusqlite` wajib disetujui pemilik sebelum ditambahkan.
-- Tombol interaktif yang otomatis nonaktif saat waktu habis atau bot nyala ulang.
-- MCP: `rakit` diperluas untuk menerima balok `jaga-grup` (detail kombinasi ditetapkan di rencana v0.2); `satpam` memeriksa izin balok Jaga Grup sesuai tabel batas izin; `uji` mencakup uji tiruan jaga-grup dan SQLite.
-
-Prasyarat mulai:
-- Rencana v0.2 disetujui pemilik.
-- Dependensi `rusqlite` disetujui pemilik.
-
-Kriteria selesai:
-- Bot dengan balok Jaga Grup lulus `rakit`, `satpam`, `uji(tiruan)`, dan `uji(asli)`.
-- `data.sqlite` terbaca dan tertulis; tombol mati setelah waktu habis atau bot nyala ulang.
-- `cargo audit --deny warnings` lulus.
-
-Status: implementasi v0.2 selesai dan diverifikasi offline (`cargo check`, `cargo test`, `cargo audit`, build MCP). Alur MCP untuk `bot-jaga-grup` lolos: `rakit(["dasar","jaga-grup"])` berhasil (`size_bytes: 5045760`, `sha256: 8c47929c7db672f22564ee7f48baf693ef53c8697873a7438147fe870c53a893`), `satpam` untuk `bot-jaga-grup` dan `bot-pertama` lulus (`kode_temuan: []`), `uji(tiruan)` lulus (22 passed; 0 failed), `uji(asli)` lulus dengan penanda `BOTSMITH_SIAP` dan `BOTSMITH_UJI_OK` terlihat. Uji manual di server Discord nyata lulus (dilaporkan pemilik).
 
 ### v0.3 — Stabilisasi v0.2 (aktif)
 
@@ -517,6 +489,10 @@ Kriteria selesai:
 - Alat suara luar yang hilang saat nyala menghasilkan kode error yang jelas, bukan crash.
 - Tes file lagu mini (< 50 KB) lulus; ikon/gambar kecil dan cadangan emoji berfungsi.
 - `cargo audit --deny warnings` lulus.
+
+### Riwayat versi selesai
+
+Kriteria selesai v0.1 dan v0.2 ada di `arsip/sejarah-versi.md`.
 
 ### Urutan pengerjaan
 

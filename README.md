@@ -16,6 +16,7 @@ Versi aktif: **v0.3** (Windows). v0.3 adalah stabilisasi v0.2; v1.0 hanya roadma
 - Windows 10/11, Rust/Cargo **1.97.0**.
 - `cargo-audit`: `cargo install cargo-audit --locked`.
 - `omp` untuk memakai skill dan MCP.
+- Pemeriksaan lokal lengkap: `pwsh -File scripts/check-semua.ps1` (format, test, check fitur bot, audit).
 - Jalankan `omp` dari root proyek, **jangan** dari `bot-saya/<bot>/`.
 - Server MCP dijalankan dari binary release (`target-bersama/release/botsmith-mcp.exe`), jadi build sekali dulu: `cargo build -p botsmith-mcp --release` sebelum memakai `.omp/mcp.json`.
 
@@ -143,7 +144,7 @@ uji({ bot, mode: "asli" })
 ```
 
 6. **Siapkan Discord Developer Portal.** Taruh token di `bot-saya/<bot>/.env`, aktifkan **Message Content Intent** di tab **Bot**, dan undang bot ke server dengan izin **Connect** + **Speak** (izin server lainnya adalah keputusan pemilik server).
-7. **Ingat batas izin.** Balok Musik hanya boleh masuk ruang suara dan memutar audio; dilarang mengelola pesan, mengatur anggota, atau mengubah pengaturan server. Aturan `.env` dan aturan keras agen tetap berlaku; lihat `AGENTS.md` bagian `Bot musik (roadmap v1.0)`.
+7. **Ingat batas izin.** Balok Musik hanya boleh masuk ruang suara dan memutar audio; dilarang mengelola pesan, mengatur anggota, atau mengubah pengaturan server. Aturan rahasia env dan aturan keras agen tetap berlaku; lihat `AGENTS.md` bagian `Bot musik (roadmap v1.0)` dan `.omp/skills/rencana/referensi-musik.md`.
 
 ## Keamanan
 
@@ -168,7 +169,8 @@ botsmith/
 ├── bot-saya/
 │   ├── bot-pertama/            # rangka awal contoh
 │   └── bot-jaga-grup/          # contoh Jaga Grup v0.3 (PLAN disetujui)
-├── arsip/                      # transkrip grill + arsip/kolaborasi (arsip, bukan aturan)
+├── arsip/                      # transkrip grill + sejarah-versi.md + kolaborasi (arsip, bukan aturan)
+├── scripts/                    # check-semua.ps1 (guardrail lokal)
 ├── AGENTS.md
 ├── Ekosistem Bot Rust.md       # spesifikasi kanonik v0.3
 ├── SECURITY.md
@@ -179,7 +181,7 @@ botsmith/
 
 - v0.1 (historis): `bot-pertama` lulus `rakit`, `satpam`, `uji(tiruan)`, `uji(asli)`, dan uji manual `ping`/`bantuan` di server tes.
 - v0.2 (historis): MCP (`jaga_env`, `rakit`, `satpam`, `uji`) untuk `bot-jaga-grup`: lolos. `rakit({ bot: "bot-jaga-grup", balok: ["dasar","jaga-grup"] })` → `status: "berhasil"`, `exe_path: C:\Project\BotSmith\target-bersama\release\bot-jaga-grup.exe`, `size_bytes: 5045760`, `sha256: 8c47929c7db672f22564ee7f48baf693ef53c8697873a7438147fe870c53a893`.
-- v0.3 MCP (`jaga_env`, `rakit`, `satpam`, `uji`) untuk `bot-jaga-grup`: lolos. `rakit({ bot: "bot-jaga-grup", balok: ["dasar","jaga-grup"] })` → `status: "berhasil"`, `exe_path: C:\Project\BotSmith\target-bersama\release\bot-jaga-grup.exe`, `size_bytes: 5048832`, `sha256: 86b82c77523c3cb14151dce31165355d27b2f4ffd7e9345084618991c4f30b39`.
+- v0.3 MCP (`jaga_env`, `rakit`, `satpam`, `uji`) untuk `bot-jaga-grup`: lolos. `rakit({ bot: "bot-jaga-grup", balok: ["dasar","jaga-grup"] })` → `status: "berhasil"`, `exe_path: C:\Project\BotSmith\target-bersama\release\bot-jaga-grup.exe`, `size_bytes: 5048832`, `sha256: 8be187873fa710a3f31c8de2db6961ebfbaba26dd4171ecf8b91d5cf42c3c9a8`.
 - `satpam`: `bot-jaga-grup` dan `bot-pertama` keduanya `status: "lulus"`, `kode_temuan: []`.
 - `uji({ bot: "bot-jaga-grup", mode: "tiruan" })`: `lulus`, `test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out`.
 - `uji({ bot: "bot-jaga-grup", mode: "asli" })`: `lulus`, `bot-jaga-grup siap: penanda terlihat` (`BOTSMITH_SIAP` dan `BOTSMITH_UJI_OK`).

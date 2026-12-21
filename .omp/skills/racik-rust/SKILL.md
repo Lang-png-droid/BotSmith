@@ -7,10 +7,11 @@ description: Cara merakit bot Rust di BotSmith lewat MCP rakit dan feature gatin
 
 ## Rakit
 
-- Selalu build lewat MCP `rakit({ bot, balok })` → `{ status, exe_path, size_bytes, sha256 }`.
+- Selalu build lewat MCP `rakit({ bot, balok })` → `{ status, exe_path, size_bytes, sha256, alasan }`.
 - v0.3 menerima `["dasar"]`, `["jaga-grup"]`, dan `["dasar","jaga-grup"]`. Build memakai `--no-default-features --features <fitur>`.
 - Artefak ke `target-bersama/release/` (dari `.cargo/config.toml`). Jangan buat `target/` di folder bot.
 - `rakit` menolak bila `PLAN.md` belum `disetujui` atau `approved_by` kosong.
+- `rakit` mengembalikan `alasan` saat ditolak: `E-EXE-TERKUNCI` bila exe bot masih berjalan, `E-BUILD-GAGAL`/`E-CARGO` bila build gagal, `E-PLAN`/`E-BALOK` bila gate ditolak. Hentikan proses bot lama sebelum `rakit` ulang.
 
 ## Feature gating
 

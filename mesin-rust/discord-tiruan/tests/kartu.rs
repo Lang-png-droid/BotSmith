@@ -1,11 +1,11 @@
-use botsmith_uji::GerbangTiruan;
 use botsmith_inti::{
     kolom, potong, GalatKartu, GayaTombol, GerbangDiscord, Kartu, KodeError, Status, Tombol,
     DISCORD_ISI_MAKS, DISCORD_JUDUL_MAKS, DISCORD_KAKI_MAKS, DISCORD_KOLOM_MAKS,
     DISCORD_NAMA_KOLOM_MAKS, DISCORD_NILAI_KOLOM_MAKS, DISCORD_TOTAL_MAKS, ID_TOMBOL_MAKS,
     ISI_MAKS, JUDUL_MAKS, KAKI_MAKS, KODE_ERROR_MAKS, KOLOM_MAKS, LABEL_TOMBOL_MAKS,
-    NAMA_KOLOM_MAKS, NILAI_KOLOM_MAKS, PESAN_MAKS, TOMBOL_MAKS, TOTAL_MAKS, LOG_DETAIL_MAKS,
+    LOG_DETAIL_MAKS, NAMA_KOLOM_MAKS, NILAI_KOLOM_MAKS, PESAN_MAKS, TOMBOL_MAKS, TOTAL_MAKS,
 };
+use botsmith_uji::GerbangTiruan;
 
 fn ulang(c: char, n: usize) -> String {
     std::iter::repeat_n(c, n).collect()
@@ -17,8 +17,15 @@ fn kartu_valid() -> Kartu {
 
 #[test]
 fn batas_setiap_bidang_diterapkan_dengan_elipsis() {
-    let mut k = Kartu::baru(Status::Tema, ulang('a', JUDUL_MAKS + 1), ulang('b', ISI_MAKS + 1));
-    k = k.tambah_kolom(ulang('c', NAMA_KOLOM_MAKS + 1), ulang('d', NILAI_KOLOM_MAKS + 1));
+    let mut k = Kartu::baru(
+        Status::Tema,
+        ulang('a', JUDUL_MAKS + 1),
+        ulang('b', ISI_MAKS + 1),
+    );
+    k = k.tambah_kolom(
+        ulang('c', NAMA_KOLOM_MAKS + 1),
+        ulang('d', NILAI_KOLOM_MAKS + 1),
+    );
     k = k.dengan_kaki(ulang('e', KAKI_MAKS + 1));
     let k = k.rapikan();
 
@@ -37,12 +44,15 @@ fn batas_setiap_bidang_diterapkan_dengan_elipsis() {
 #[test]
 fn validasi_menolak_kelebihan_setiap_bidang() {
     let kasus: Vec<(Kartu, &'static str)> = vec![
-        (Kartu::baru(Status::Tema, ulang('a', JUDUL_MAKS + 1), "isi"), "judul"),
-        (Kartu::baru(Status::Tema, "judul", ulang('b', ISI_MAKS + 1)), "isi"),
         (
-            kartu_valid().dengan_kaki(ulang('c', KAKI_MAKS + 1)),
-            "kaki",
+            Kartu::baru(Status::Tema, ulang('a', JUDUL_MAKS + 1), "isi"),
+            "judul",
         ),
+        (
+            Kartu::baru(Status::Tema, "judul", ulang('b', ISI_MAKS + 1)),
+            "isi",
+        ),
+        (kartu_valid().dengan_kaki(ulang('c', KAKI_MAKS + 1)), "kaki"),
         (
             kartu_valid().tambah_kolom(ulang('d', NAMA_KOLOM_MAKS + 1), "n"),
             "nama kolom",
@@ -64,8 +74,9 @@ fn validasi_menolak_kelebihan_setiap_bidang() {
 
 #[test]
 fn total_dibatasi_dan_dapat_dipangkas() {
-    let besar = (0..KOLOM_MAKS)
-        .fold(kartu_valid(), |k, i| k.tambah_kolom(i.to_string(), ulang('x', NILAI_KOLOM_MAKS)));
+    let besar = (0..KOLOM_MAKS).fold(kartu_valid(), |k, i| {
+        k.tambah_kolom(i.to_string(), ulang('x', NILAI_KOLOM_MAKS))
+    });
     assert!(besar.total() > TOTAL_MAKS);
     assert_eq!(besar.validasi().unwrap_err().bidang, "total");
     let rapih = besar.rapikan();
@@ -101,15 +112,21 @@ fn batas_keras_discord_juga_ditegakkan() {
         assert_eq!(kartu.validasi_discord().unwrap_err().bidang, bidang);
     }
 
-    let banyak = (0..DISCORD_KOLOM_MAKS + 1)
-        .fold(kartu_valid(), |k, i| k.tambah_kolom(i.to_string(), "n"));
-    assert_eq!(banyak.validasi_discord().unwrap_err().bidang, "jumlah kolom Discord");
+    let banyak =
+        (0..DISCORD_KOLOM_MAKS + 1).fold(kartu_valid(), |k, i| k.tambah_kolom(i.to_string(), "n"));
+    assert_eq!(
+        banyak.validasi_discord().unwrap_err().bidang,
+        "jumlah kolom Discord"
+    );
 
     let total = (0..DISCORD_KOLOM_MAKS).fold(Kartu::baru(Status::Tema, "j", ""), |k, i| {
         k.tambah_kolom(i.to_string(), ulang('z', 240))
     });
     assert!(total.total() > DISCORD_TOTAL_MAKS);
-    assert_eq!(total.validasi_discord().unwrap_err().bidang, "total Discord");
+    assert_eq!(
+        total.validasi_discord().unwrap_err().bidang,
+        "total Discord"
+    );
 }
 
 #[test]
@@ -118,11 +135,17 @@ fn unicode_dihitung_per_karakter_bukan_byte() {
     assert!(emoji.len() > emoji.chars().count());
     let k = Kartu::baru(Status::Tema, emoji, "").rapikan();
     assert_eq!(k.judul.chars().count(), JUDUL_MAKS);
-    assert_eq!(k.judul.chars().filter(|&c| c == '🎉').count(), JUDUL_MAKS - 3);
+    assert_eq!(
+        k.judul.chars().filter(|&c| c == '🎉').count(),
+        JUDUL_MAKS - 3
+    );
     assert!(k.validasi().is_ok());
 
     let pas = ulang('🎉', JUDUL_MAKS);
-    assert_eq!(Kartu::baru(Status::Tema, pas.clone(), "").rapikan().judul, pas);
+    assert_eq!(
+        Kartu::baru(Status::Tema, pas.clone(), "").rapikan().judul,
+        pas
+    );
     assert_eq!(
         Kartu::baru(Status::Tema, "j", ulang('é', ISI_MAKS + 1))
             .rapikan()
@@ -151,9 +174,7 @@ fn warna_mengikuti_status() {
 #[test]
 fn galat_tidak_membocorkan_rahasia() {
     let token = "MTIzNDU2Nzg5MDEyMzQ1Njc4.OiJklM.abcdefghijklmnopqrstuvwx12";
-    let detail = format!(
-        "DISCORD_TOKEN={token} password=hunter2 Bearer rahasia123 token: {token}"
-    );
+    let detail = format!("DISCORD_TOKEN={token} password=hunter2 Bearer rahasia123 token: {token}");
     let bersih = botsmith_inti::kode_error::redaksi(&detail);
     assert!(!bersih.contains("MTIzNDU2Nzg5MDEyMzQ1Njc4"));
     assert!(!bersih.contains("hunter2"));
@@ -163,7 +184,13 @@ fn galat_tidak_membocorkan_rahasia() {
     let galat = KodeError::dari_detail("uji-redaksi", "E-0001", "Gagal思", &detail);
     assert_eq!(galat.judul(), "Kode: E-0001");
     assert!(galat.pesan().chars().count() <= PESAN_MAKS);
-    assert_eq!(KodeError::baru("E-1234567890123", "x").kode().chars().count(), KODE_ERROR_MAKS);
+    assert_eq!(
+        KodeError::baru("E-1234567890123", "x")
+            .kode()
+            .chars()
+            .count(),
+        KODE_ERROR_MAKS
+    );
     let kartu = galat.ke_kartu();
     let teks = format!("{:?}", kartu);
     assert!(!teks.contains(token));
@@ -199,10 +226,8 @@ fn redaksi_menutup_nilai_berkurung_dan_kunci_tambahan() {
     let bearer_token = botsmith_inti::kode_error::redaksi("Bearer rahasia123");
     assert!(!bearer_token.contains("rahasia123"));
     assert!(bearer_token.contains("[REDACTED]"));
-    assert!(botsmith_inti::kode_error::redaksi("Bearer \"nilai spasi\"")
-        .contains("[REDACTED]"));
-    assert!(botsmith_inti::kode_error::redaksi("token='nilai rahasia'")
-        .contains("[REDACTED]"));
+    assert!(botsmith_inti::kode_error::redaksi("Bearer \"nilai spasi\"").contains("[REDACTED]"));
+    assert!(botsmith_inti::kode_error::redaksi("token='nilai rahasia'").contains("[REDACTED]"));
 }
 
 #[test]
@@ -220,7 +245,10 @@ fn log_lokal_berisi_detail_yang_sudah_diredaksi() {
 
 #[test]
 fn log_lokal_meratakan_baris_dan_membatasi_panjang() {
-    let detail = format!("password=rahasia-akhir\n{}", "kata ".repeat(LOG_DETAIL_MAKS));
+    let detail = format!(
+        "password=rahasia-akhir\n{}",
+        "kata ".repeat(LOG_DETAIL_MAKS)
+    );
     let unik = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
@@ -252,18 +280,27 @@ fn balok_dasar_memakai_gerbang_tanpa_tipe_serenity() {
         botsmith_dasar::Hasil::TidakDikenal
     ));
     assert_eq!(gerbang.jumlah(), 2);
-    assert_eq!(gerbang.panggilan()[0], botsmith_uji::Panggilan::Kirim {
-        kanal: "umum".into(),
-        kartu: botsmith_dasar::kartu_ping(),
-    });
+    assert_eq!(
+        gerbang.panggilan()[0],
+        botsmith_uji::Panggilan::Kirim {
+            kanal: "umum".into(),
+            kartu: botsmith_dasar::kartu_ping(),
+        }
+    );
 
     gerbang.hapus_pesan("umum", "tiruan-1").unwrap();
-    assert_eq!(gerbang.panggilan()[2], botsmith_uji::Panggilan::Hapus {
-        kanal: "umum".into(),
-        id_pesan: "tiruan-1".into(),
-    });
+    assert_eq!(
+        gerbang.panggilan()[2],
+        botsmith_uji::Panggilan::Hapus {
+            kanal: "umum".into(),
+            id_pesan: "tiruan-1".into(),
+        }
+    );
 
-    gerbang.atur_gagal(Some(botsmith_inti::GalatGerbang::baru("E-0002", "gagal kirim")));
+    gerbang.atur_gagal(Some(botsmith_inti::GalatGerbang::baru(
+        "E-0002",
+        "gagal kirim",
+    )));
     assert!(botsmith_dasar::jalankan(&gerbang, "umum", "ping").is_err());
     assert_eq!(gerbang.jumlah(), 3);
 }
@@ -314,9 +351,7 @@ fn batas_tombol_diterapkan() {
     );
 
     let nonaktif = kartu_valid()
-        .tambah_tombol(
-            Tombol::baru("id", "Tombol", GayaTombol::Bahaya).nonaktifkan(),
-        )
+        .tambah_tombol(Tombol::baru("id", "Tombol", GayaTombol::Bahaya).nonaktifkan())
         .rapikan();
     assert!(nonaktif.tombol[0].nonaktif);
 }

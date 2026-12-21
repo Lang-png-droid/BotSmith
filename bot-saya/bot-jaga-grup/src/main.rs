@@ -126,7 +126,12 @@ mod bot {
             hasil.map_err(|e| gagal("E-0001", "Gagal menghapus pesan", e.to_string()))
         }
 
-        fn ubah_pesan(&self, kanal: &str, id_pesan: &str, kartu: &Kartu) -> Result<(), GalatGerbang> {
+        fn ubah_pesan(
+            &self,
+            kanal: &str,
+            id_pesan: &str,
+            kartu: &Kartu,
+        ) -> Result<(), GalatGerbang> {
             let kanal_id: ChannelId = kanal
                 .parse()
                 .map_err(|e| gagal("E-0001", "Gagal mengubah kartu", format!("{e}")))?;
@@ -224,10 +229,7 @@ mod bot {
             let gerbang = GerbangSerenity::baru(Arc::clone(&ctx.http), Handle::current());
             let kanal = msg.channel_id.to_string();
             #[cfg(feature = "jaga-grup")]
-            let guild = msg
-                .guild_id
-                .map(|id| id.to_string())
-                .unwrap_or_default();
+            let guild = msg.guild_id.map(|id| id.to_string()).unwrap_or_default();
             #[cfg(feature = "jaga-grup")]
             let moderator = msg
                 .member
@@ -238,12 +240,13 @@ mod bot {
             let mut dikenali = false;
             #[cfg(feature = "jaga-grup")]
             {
-                let balasan = msg.referenced_message.as_ref().map(|pesan| {
-                    botsmith_jaga_grup::Balasan {
-                        pesan: pesan.id.to_string(),
-                        pengirim: pesan.author.id.to_string(),
-                    }
-                });
+                let balasan =
+                    msg.referenced_message
+                        .as_ref()
+                        .map(|pesan| botsmith_jaga_grup::Balasan {
+                            pesan: pesan.id.to_string(),
+                            pengirim: pesan.author.id.to_string(),
+                        });
                 let konteks = botsmith_jaga_grup::KonteksPesan {
                     guild,
                     kanal: kanal.clone(),
@@ -293,10 +296,7 @@ mod bot {
                 .is_some_and(|izin| izin.contains(Permissions::MANAGE_MESSAGES));
             let interaksi = botsmith_jaga_grup::InteraksiTombol {
                 custom_id: ci.data.custom_id.clone(),
-                guild: ci
-                    .guild_id
-                    .map(|id| id.to_string())
-                    .unwrap_or_default(),
+                guild: ci.guild_id.map(|id| id.to_string()).unwrap_or_default(),
                 kanal: kanal.clone(),
                 pesan: pesan.clone(),
                 pengguna: ci.user.id.to_string(),
@@ -411,9 +411,8 @@ mod bot {
         let simpanan_sapu = Arc::clone(&simpanan);
         #[cfg(feature = "jaga-grup")]
         tokio::spawn(async move {
-            let mut interval = tokio::time::interval(Duration::from_secs(
-                botsmith_jaga_grup::SAPUAN_DETIK,
-            ));
+            let mut interval =
+                tokio::time::interval(Duration::from_secs(botsmith_jaga_grup::SAPUAN_DETIK));
             loop {
                 interval.tick().await;
                 let gerbang = GerbangSerenity::baru(Arc::clone(&http), Handle::current());

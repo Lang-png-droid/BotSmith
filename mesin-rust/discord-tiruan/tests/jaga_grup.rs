@@ -1,6 +1,8 @@
 //! Uji offline Jaga Grup: tombol, batas waktu, sapuan, SQLite.
 
-use botsmith_inti::{GalatGerbang, GerbangDiscord, Kartu, Status, ID_TOMBOL_MAKS, LABEL_TOMBOL_MAKS};
+use botsmith_inti::{
+    GalatGerbang, GerbangDiscord, Kartu, Status, ID_TOMBOL_MAKS, LABEL_TOMBOL_MAKS,
+};
 use botsmith_jaga_grup::{
     kartu_contoh, kartu_panduan, nonaktifkan_kedaluwarsa, nonaktifkan_saat_mulai, tangani_tombol,
     waktu_sekarang, Hasil, HasilTombol, InteraksiTombol, KonteksPesan, PanelBaru, Simpanan,
@@ -90,7 +92,11 @@ fn lapor_membuat_panel_dan_tombol() {
     );
     assert!(kartu.tombol.iter().all(|t| !t.nonaktif));
     assert_eq!(
-        kartu.tombol.iter().map(|t| t.label.as_str()).collect::<Vec<_>>(),
+        kartu
+            .tombol
+            .iter()
+            .map(|t| t.label.as_str())
+            .collect::<Vec<_>>(),
         ["Peringatkan", "Hapus pesan", "Tendang", "Blokir"]
     );
 
@@ -106,8 +112,8 @@ fn lapor_membuat_panel_dan_tombol() {
 fn lapor_tanpa_balasan_ditolak() {
     let gerbang = GerbangTiruan::baru();
     let simpanan = Simpanan::dalam_memori("uji-jaga-grup").unwrap();
-    let hasil = botsmith_jaga_grup::jalankan(&gerbang, &simpanan, "!lapor spam", &konteks(None))
-        .unwrap();
+    let hasil =
+        botsmith_jaga_grup::jalankan(&gerbang, &simpanan, "!lapor spam", &konteks(None)).unwrap();
     let Hasil::Terkirim { kartu, .. } = hasil else {
         panic!("harus mengirim kartu galat");
     };
@@ -124,8 +130,12 @@ fn tombol_pemohon_dan_moderator() {
     let id = simpanan.buat_panel(&panel_baru(1_000)).unwrap();
 
     let id_str = format!("jg:{id}:peringatkan");
-    let ditolak = tangani_tombol(&gerbang, &simpanan, &interaksi(&id_str, "orang-lain", false, 900))
-        .unwrap();
+    let ditolak = tangani_tombol(
+        &gerbang,
+        &simpanan,
+        &interaksi(&id_str, "orang-lain", false, 900),
+    )
+    .unwrap();
     let HasilTombol::Ditolak { kartu } = ditolak else {
         panic!("harus ditolak");
     };
@@ -133,16 +143,23 @@ fn tombol_pemohon_dan_moderator() {
     assert_eq!(simpanan.panel(id).unwrap().unwrap().status, STATUS_AKTIF);
     assert_eq!(gerbang.jumlah(), 0);
 
-    let pelapor = tangani_tombol(&gerbang, &simpanan, &interaksi(&id_str, "pelapor-1", false, 900))
-        .unwrap();
+    let pelapor = tangani_tombol(
+        &gerbang,
+        &simpanan,
+        &interaksi(&id_str, "pelapor-1", false, 900),
+    )
+    .unwrap();
     assert!(matches!(pelapor, HasilTombol::Selesai { .. }));
     assert_eq!(simpanan.panel(id).unwrap().unwrap().status, STATUS_SELESAI);
 
     let id_mod = simpanan.buat_panel(&panel_baru(1_000)).unwrap();
     let id_mod_str = format!("jg:{id_mod}:peringatkan");
-    let moderator =
-        tangani_tombol(&gerbang, &simpanan, &interaksi(&id_mod_str, "moderator-1", true, 900))
-            .unwrap();
+    let moderator = tangani_tombol(
+        &gerbang,
+        &simpanan,
+        &interaksi(&id_mod_str, "moderator-1", true, 900),
+    )
+    .unwrap();
     assert!(matches!(moderator, HasilTombol::Selesai { .. }));
 }
 
@@ -152,8 +169,12 @@ fn tombol_kedaluwarsa_dan_sapuan() {
     let simpanan = Simpanan::dalam_memori("uji-jaga-grup").unwrap();
     let id = simpanan.buat_panel(&panel_baru(900)).unwrap();
     let id_str = format!("jg:{id}:peringatkan");
-    let hasil = tangani_tombol(&gerbang, &simpanan, &interaksi(&id_str, "pelapor-1", false, 900))
-        .unwrap();
+    let hasil = tangani_tombol(
+        &gerbang,
+        &simpanan,
+        &interaksi(&id_str, "pelapor-1", false, 900),
+    )
+    .unwrap();
     let HasilTombol::Ditolak { kartu } = hasil else {
         panic!("harus ditolak");
     };
@@ -164,7 +185,10 @@ fn tombol_kedaluwarsa_dan_sapuan() {
     );
 
     let lain = simpanan.buat_panel(&panel_baru(500)).unwrap();
-    assert_eq!(nonaktifkan_kedaluwarsa(&gerbang, &simpanan, 600).unwrap(), 1);
+    assert_eq!(
+        nonaktifkan_kedaluwarsa(&gerbang, &simpanan, 600).unwrap(),
+        1
+    );
     let Panggilan::Ubah { kartu, .. } = &gerbang.panggilan()[0] else {
         panic!("harus mengubah kartu");
     };
@@ -180,7 +204,9 @@ fn tombol_kedaluwarsa_dan_sapuan() {
 fn tombol_mati_saat_mulai() {
     let gerbang = GerbangTiruan::baru();
     let simpanan = Simpanan::dalam_memori("uji-jaga-grup").unwrap();
-    let id = simpanan.buat_panel(&panel_baru(waktu_sekarang() + 10_000)).unwrap();
+    let id = simpanan
+        .buat_panel(&panel_baru(waktu_sekarang() + 10_000))
+        .unwrap();
 
     assert_eq!(nonaktifkan_saat_mulai(&gerbang, &simpanan).unwrap(), 1);
     let panggilan = gerbang.panggilan();
@@ -223,7 +249,12 @@ impl GerbangDiscord for GerbangUbahGagal {
         self.dalam.hapus_pesan(kanal, id_pesan)
     }
 
-    fn ubah_pesan(&self, _kanal: &str, _id_pesan: &str, _kartu: &Kartu) -> Result<(), GalatGerbang> {
+    fn ubah_pesan(
+        &self,
+        _kanal: &str,
+        _id_pesan: &str,
+        _kartu: &Kartu,
+    ) -> Result<(), GalatGerbang> {
         self.ubah.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         let mut gagal = self.gagal_sekali.lock().unwrap();
         if *gagal {
@@ -248,8 +279,14 @@ fn sapuan_lanjut_setelah_satu_ubah_gagal() {
     let hasil = nonaktifkan_kedaluwarsa(&gerbang, &simpanan, 200);
     assert!(hasil.is_err());
     assert_eq!(gerbang.ubah.load(std::sync::atomic::Ordering::SeqCst), 2);
-    assert_eq!(simpanan.panel(id1).unwrap().unwrap().status, STATUS_KEDALUWARSA);
-    assert_eq!(simpanan.panel(id2).unwrap().unwrap().status, STATUS_KEDALUWARSA);
+    assert_eq!(
+        simpanan.panel(id1).unwrap().unwrap().status,
+        STATUS_KEDALUWARSA
+    );
+    assert_eq!(
+        simpanan.panel(id2).unwrap().unwrap().status,
+        STATUS_KEDALUWARSA
+    );
 }
 
 struct GerbangHapusSebelumIsi<'a> {
@@ -294,17 +331,28 @@ fn tombol_tidak_dapat_ditekan_dua_kali() {
     let id = simpanan.buat_panel(&panel_baru(1_000)).unwrap();
     let id_str = format!("jg:{id}:peringatkan");
 
-    let pertama =
-        tangani_tombol(&gerbang, &simpanan, &interaksi(&id_str, "pelapor-1", false, 900)).unwrap();
+    let pertama = tangani_tombol(
+        &gerbang,
+        &simpanan,
+        &interaksi(&id_str, "pelapor-1", false, 900),
+    )
+    .unwrap();
     assert!(matches!(pertama, HasilTombol::Selesai { .. }));
 
-    let kedua =
-        tangani_tombol(&gerbang, &simpanan, &interaksi(&id_str, "pelapor-1", false, 900)).unwrap();
+    let kedua = tangani_tombol(
+        &gerbang,
+        &simpanan,
+        &interaksi(&id_str, "pelapor-1", false, 900),
+    )
+    .unwrap();
     let HasilTombol::Ditolak { kartu } = kedua else {
         panic!("tombol kedua harus ditolak");
     };
     assert_eq!(kartu.judul, "Kode: E-0006");
-    assert_eq!(simpanan.jumlah_peringatan("guild-1", "target-1").unwrap(), 1);
+    assert_eq!(
+        simpanan.jumlah_peringatan("guild-1", "target-1").unwrap(),
+        1
+    );
     assert_eq!(gerbang.jumlah(), 0);
 }
 
@@ -325,7 +373,10 @@ fn aksi_moderation() {
         panic!("peringatkan harus selesai");
     };
     assert!(kartu.tombol.iter().all(|t| t.nonaktif));
-    assert_eq!(simpanan.jumlah_peringatan("guild-1", "target-1").unwrap(), 1);
+    assert_eq!(
+        simpanan.jumlah_peringatan("guild-1", "target-1").unwrap(),
+        1
+    );
     assert_eq!(simpanan.panel(id).unwrap().unwrap().status, STATUS_SELESAI);
 
     // hapus
@@ -379,8 +430,8 @@ fn custom_id_tidak_dikenal() {
     let gerbang = GerbangTiruan::baru();
     let simpanan = Simpanan::dalam_memori("uji-jaga-grup").unwrap();
     for id in ["acak", "jg:0:hapus", "jg:1:tidak-ada", "xx:1:hapus"] {
-        let hasil = tangani_tombol(&gerbang, &simpanan, &interaksi(id, "pelapor-1", true, 900))
-            .unwrap();
+        let hasil =
+            tangani_tombol(&gerbang, &simpanan, &interaksi(id, "pelapor-1", true, 900)).unwrap();
         let HasilTombol::Ditolak { kartu } = hasil else {
             panic!("custom_id {id} harus ditolak");
         };
@@ -418,7 +469,10 @@ fn data_bertahan_saat_dibuka_ulang() {
         simpanan.buat_panel(&panel_baru(1_000)).unwrap()
     };
     let simpanan = Simpanan::buka(&path, "uji-jaga-grup").unwrap();
-    let panel = simpanan.panel(id).unwrap().expect("panel harus terbaca ulang");
+    let panel = simpanan
+        .panel(id)
+        .unwrap()
+        .expect("panel harus terbaca ulang");
     assert_eq!(panel.alasan, "spam");
     assert_eq!(panel.status, STATUS_AKTIF);
 }

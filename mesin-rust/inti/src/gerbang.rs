@@ -30,17 +30,31 @@ pub trait GerbangDiscord: Send + Sync {
     fn hapus_pesan(&self, kanal: &str, id_pesan: &str) -> Result<(), GalatGerbang>;
 
     /// Ubah kartu pesan yang sudah terkirim.
-    fn ubah_pesan(&self, _kanal: &str, _id_pesan: &str, _kartu: &Kartu) -> Result<(), GalatGerbang> {
-        Err(GalatGerbang::baru("E-0005", "Aksi tidak didukung balok ini"))
+    fn ubah_pesan(
+        &self,
+        _kanal: &str,
+        _id_pesan: &str,
+        _kartu: &Kartu,
+    ) -> Result<(), GalatGerbang> {
+        Err(GalatGerbang::baru(
+            "E-0005",
+            "Aksi tidak didukung balok ini",
+        ))
     }
 
     /// Keluarkan anggota dari server.
     fn tendang(&self, _guild: &str, _pengguna: &str) -> Result<(), GalatGerbang> {
-        Err(GalatGerbang::baru("E-0005", "Aksi tidak didukung balok ini"))
+        Err(GalatGerbang::baru(
+            "E-0005",
+            "Aksi tidak didukung balok ini",
+        ))
     }
 
     /// Blokir anggota dari server.
     fn blokir(&self, _guild: &str, _pengguna: &str) -> Result<(), GalatGerbang> {
-        Err(GalatGerbang::baru("E-0005", "Aksi tidak didukung balok ini"))
+        Err(GalatGerbang::baru(
+            "E-0005",
+            "Aksi tidak didukung balok ini",
+        ))
     }
 }

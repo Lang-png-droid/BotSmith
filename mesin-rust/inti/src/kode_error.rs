@@ -80,7 +80,10 @@ pub fn lokasi_log(bot: &str) -> PathBuf {
         })
         .take(64)
         .collect();
-    dasar.push(format!("{}.log", if aman.is_empty() { "bot" } else { &aman }));
+    dasar.push(format!(
+        "{}.log",
+        if aman.is_empty() { "bot" } else { &aman }
+    ));
     dasar
 }
 
@@ -127,7 +130,12 @@ struct HasilNilai {
     lanjut_rahasia: bool,
 }
 
-fn tulis_nilai_rahasia(akhir: &mut String, karakter: &[char], mut j: usize, sembunyi: bool) -> HasilNilai {
+fn tulis_nilai_rahasia(
+    akhir: &mut String,
+    karakter: &[char],
+    mut j: usize,
+    sembunyi: bool,
+) -> HasilNilai {
     if j < karakter.len() && (karakter[j] == '"' || karakter[j] == '\'') {
         let penutup = karakter[j];
         akhir.push(penutup);
@@ -146,7 +154,10 @@ fn tulis_nilai_rahasia(akhir: &mut String, karakter: &[char], mut j: usize, semb
             akhir.push(penutup);
             j += 1;
         }
-        return HasilNilai { sesudah: j, lanjut_rahasia: false };
+        return HasilNilai {
+            sesudah: j,
+            lanjut_rahasia: false,
+        };
     }
     let awal = j;
     while j < karakter.len() && !karakter[j].is_whitespace() && karakter[j] != ',' {
@@ -155,14 +166,20 @@ fn tulis_nilai_rahasia(akhir: &mut String, karakter: &[char], mut j: usize, semb
     let nilai: String = karakter[awal..j].iter().collect();
     if nilai.eq_ignore_ascii_case("bearer") && sembunyi {
         akhir.push_str("[REDACTED]");
-        return HasilNilai { sesudah: j, lanjut_rahasia: true };
+        return HasilNilai {
+            sesudah: j,
+            lanjut_rahasia: true,
+        };
     }
     if sembunyi && !nilai.is_empty() && nilai != "[REDACTED]" {
         akhir.push_str("[REDACTED]");
     } else {
         akhir.push_str(&nilai);
     }
-    HasilNilai { sesudah: j, lanjut_rahasia: false }
+    HasilNilai {
+        sesudah: j,
+        lanjut_rahasia: false,
+    }
 }
 
 /// Redaksi dua lapis: token panjang/bentuk Discord, lalu nilai kunci sensitif.
@@ -226,9 +243,7 @@ pub fn redaksi(detail: &str) -> String {
         if c.is_ascii_alphabetic() || c == '_' {
             let awal = i;
             while i < karakter.len()
-                && (karakter[i].is_ascii_alphanumeric()
-                    || karakter[i] == '_'
-                    || karakter[i] == '-')
+                && (karakter[i].is_ascii_alphanumeric() || karakter[i] == '_' || karakter[i] == '-')
             {
                 i += 1;
             }

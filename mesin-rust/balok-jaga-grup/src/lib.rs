@@ -92,11 +92,10 @@ pub fn jalankan(
     masukan: &str,
     konteks: &KonteksPesan,
 ) -> Result<Hasil, GalatGerbang> {
-    let perintah = masukan
-        .trim()
-        .trim_start_matches(['!', '/'])
-        .to_lowercase();
-    let (kata, alasan) = perintah.split_once(char::is_whitespace).unwrap_or((&perintah, ""));
+    let perintah = masukan.trim().trim_start_matches(['!', '/']).to_lowercase();
+    let (kata, alasan) = perintah
+        .split_once(char::is_whitespace)
+        .unwrap_or((&perintah, ""));
     let alasan = botsmith_inti::potong(alasan.trim(), NILAI_KOLOM_MAKS);
     let alasan = if alasan.is_empty() {
         TANPA_ALASAN
@@ -203,7 +202,11 @@ pub fn tangani_tombol(
                 interaksi.sekarang,
             )?;
             let jumlah = simpanan.jumlah_peringatan(&panel.guild, &panel.target)?;
-            selesaikan(simpanan, &panel, &format!("Peringatan ke-{jumlah} tercatat"))
+            selesaikan(
+                simpanan,
+                &panel,
+                &format!("Peringatan ke-{jumlah} tercatat"),
+            )
         }
         "hapus" => {
             gerbang.hapus_pesan(&panel.kanal, &panel.target_pesan)?;
@@ -239,7 +242,11 @@ pub fn nonaktifkan_kedaluwarsa(
     simpanan: &Simpanan,
     sekarang: i64,
 ) -> Result<usize, GalatGerbang> {
-    nonaktifkan(simpanan.panel_aktif_kedaluwarsa(sekarang)?, gerbang, simpanan)
+    nonaktifkan(
+        simpanan.panel_aktif_kedaluwarsa(sekarang)?,
+        gerbang,
+        simpanan,
+    )
 }
 
 pub fn nonaktifkan_saat_mulai(
@@ -305,13 +312,7 @@ fn kartu_hasil(panel: &Panel, hasil: &str) -> Kartu {
     )
 }
 
-fn kartu_panel(
-    id: i64,
-    target: &str,
-    pelapor: &str,
-    alasan: &str,
-    hasil: Option<&str>,
-) -> Kartu {
+fn kartu_panel(id: i64, target: &str, pelapor: &str, alasan: &str, hasil: Option<&str>) -> Kartu {
     let mut kartu = Kartu::baru(
         Status::Peringatan,
         "Laporan Jaga Grup",

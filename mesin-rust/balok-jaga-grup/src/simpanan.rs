@@ -116,7 +116,11 @@ impl Simpanan {
         Ok(koneksi.last_insert_rowid())
     }
 
-    fn ambil(&self, sql: &str, parameter: &[&dyn rusqlite::ToSql]) -> Result<Vec<Panel>, GalatGerbang> {
+    fn ambil(
+        &self,
+        sql: &str,
+        parameter: &[&dyn rusqlite::ToSql],
+    ) -> Result<Vec<Panel>, GalatGerbang> {
         let koneksi = self.koneksi()?;
         let mut pernyataan = koneksi.prepare(sql).map_err(|e| galat(&self.bot, e))?;
         let baris = pernyataan
@@ -147,10 +151,7 @@ impl Simpanan {
         "id, guild, kanal, pesan, target_pesan, target, pelapor, alasan, dibuat, berlaku_sampai, status";
 
     pub fn panel(&self, id: i64) -> Result<Option<Panel>, GalatGerbang> {
-        let sql = format!(
-            "SELECT {} FROM panel WHERE id = ?1",
-            Self::KOLOM_PANEL
-        );
+        let sql = format!("SELECT {} FROM panel WHERE id = ?1", Self::KOLOM_PANEL);
         Ok(self.ambil(&sql, params![id])?.into_iter().next())
     }
 
@@ -208,10 +209,7 @@ impl Simpanan {
     }
 
     pub fn tandai_status(&self, id: i64, status: &str) -> Result<(), GalatGerbang> {
-        if !matches!(
-            status,
-            STATUS_AKTIF | STATUS_SELESAI | STATUS_KEDALUWARSA
-        ) {
+        if !matches!(status, STATUS_AKTIF | STATUS_SELESAI | STATUS_KEDALUWARSA) {
             return Err(GalatGerbang(KodeError::baru(
                 "E-0004",
                 "Status panel tidak sah",

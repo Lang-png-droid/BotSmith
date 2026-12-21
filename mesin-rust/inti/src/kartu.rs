@@ -219,7 +219,10 @@ impl Kartu {
                 continue;
             }
             if let Some(kaki) = self.kaki.take() {
-                self.kaki = Some(potong(&kaki, kaki.chars().count().saturating_sub(kelebihan)));
+                self.kaki = Some(potong(
+                    &kaki,
+                    kaki.chars().count().saturating_sub(kelebihan),
+                ));
             }
             if self.total() <= TOTAL_MAKS {
                 break;
@@ -304,7 +307,11 @@ impl Kartu {
     /// Batas keras Discord, terpisah agar bisa diuji walau batas v0.1 lebih ketat.
     pub fn validasi_discord(&self) -> Result<(), GalatKartu> {
         let cek = [
-            ("judul Discord", self.judul.chars().count(), DISCORD_JUDUL_MAKS),
+            (
+                "judul Discord",
+                self.judul.chars().count(),
+                DISCORD_JUDUL_MAKS,
+            ),
             ("isi Discord", self.isi.chars().count(), DISCORD_ISI_MAKS),
             (
                 "kaki Discord",

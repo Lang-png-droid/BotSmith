@@ -18,7 +18,7 @@ Aturan `.env` dan token. Kebijakan agen, bukan sandbox OS.
 ## Tool MCP
 
 - `jaga_env({ bot })` → `{ ada_env, ada_example, kunci: ["DISCORD_TOKEN"], ukuran_env }`. Tidak pernah mengembalikan nilai env.
-- `satpam({ bot })` → `{ status, kode_temuan }`. Wajib lulus sebelum `uji`. Memeriksa pola token, `.gitignore`, `.env.*` kembar, izin berlebih, status PLAN, `cargo audit --deny warnings` (`E-AUDIT-TOOL` bila tool belum terpasang).
+- `satpam({ bot })` → `{ status, kode_temuan }`. Wajib lulus sebelum `uji`. Memeriksa pola token, `.gitignore`, `.env.*` kembar, izin berlebih, status PLAN, `cargo audit --deny warnings` (`E-AUDIT-TOOL` bila tool belum terpasang; `E-AUDIT-NETWORK` bila fetch advisory DB gagal setelah retry; `E-AUDIT-GAGAL` bila ada temuan).
 
 ## Batas izin v0.3
 

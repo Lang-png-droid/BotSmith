@@ -32,4 +32,4 @@ approved_at: ""
 
 ## Balok aktif v0.3
 
-`dasar` dan `jaga-grup`. Kombinasi rakit yang diterima: `["dasar"]`, `["jaga-grup"]`, dan `["dasar","jaga-grup"]`. `musik` tetap roadmap dan ditolak `rakit`.
+`dasar` dan `jaga-grup`. Kombinasi rakit yang diterima: `["dasar"]`, `["jaga-grup"]`, dan `["dasar","jaga-grup"]`. `musik` tetap roadmap dan ditolak `rakit`. Untuk menyiapkan rencana bot musik v1.0, baca `referensi-musik.md` di folder skill ini.
