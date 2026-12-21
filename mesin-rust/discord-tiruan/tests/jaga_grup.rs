@@ -1,6 +1,6 @@
 //! Uji offline Jaga Grup: tombol, batas waktu, sapuan, SQLite.
 
-use botsmith_inti::{Status, ID_TOMBOL_MAKS, LABEL_TOMBOL_MAKS};
+use botsmith_inti::{GalatGerbang, GerbangDiscord, Kartu, Status, ID_TOMBOL_MAKS, LABEL_TOMBOL_MAKS};
 use botsmith_jaga_grup::{
     kartu_contoh, kartu_panduan, nonaktifkan_kedaluwarsa, nonaktifkan_saat_mulai, tangani_tombol,
     waktu_sekarang, Hasil, HasilTombol, InteraksiTombol, KonteksPesan, PanelBaru, Simpanan,
@@ -206,6 +206,94 @@ fn tombol_mati_saat_mulai() {
         .filter(|p| matches!(p, Panggilan::Ubah { .. }))
         .count();
     assert_eq!(ubah_ulang, 1);
+}
+
+struct GerbangUbahGagal {
+    gagal_sekali: std::sync::Mutex<bool>,
+    ubah: std::sync::atomic::AtomicUsize,
+}
+
+impl GerbangDiscord for GerbangUbahGagal {
+    fn kirim(&self, _kanal: &str, _kartu: &Kartu) -> Result<String, GalatGerbang> {
+        Ok("tiruan-1".into())
+    }
+
+    fn hapus_pesan(&self, _kanal: &str, _id_pesan: &str) -> Result<(), GalatGerbang> {
+        Ok(())
+    }
+
+    fn ubah_pesan(&self, _kanal: &str, _id_pesan: &str, _kartu: &Kartu) -> Result<(), GalatGerbang> {
+        self.ubah.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let mut gagal = self.gagal_sekali.lock().unwrap();
+        if *gagal {
+            *gagal = false;
+            return Err(GalatGerbang::baru("E-0001", "Gagal mengubah kartu"));
+        }
+        Ok(())
+    }
+}
+
+#[test]
+fn sapuan_lanjut_setelah_satu_ubah_gagal() {
+    let gerbang = GerbangUbahGagal {
+        gagal_sekali: std::sync::Mutex::new(true),
+        ubah: std::sync::atomic::AtomicUsize::new(0),
+    };
+    let simpanan = Simpanan::dalam_memori("uji-jaga-grup").unwrap();
+    let id1 = simpanan.buat_panel(&panel_baru(100)).unwrap();
+    let id2 = simpanan.buat_panel(&panel_baru(100)).unwrap();
+
+    let hasil = nonaktifkan_kedaluwarsa(&gerbang, &simpanan, 200);
+    assert!(hasil.is_err());
+    assert_eq!(gerbang.ubah.load(std::sync::atomic::Ordering::SeqCst), 2);
+    assert_eq!(simpanan.panel(id1).unwrap().unwrap().status, STATUS_KEDALUWARSA);
+    assert_eq!(simpanan.panel(id2).unwrap().unwrap().status, STATUS_KEDALUWARSA);
+}
+
+struct GerbangTanpaId;
+
+impl GerbangDiscord for GerbangTanpaId {
+    fn kirim(&self, _kanal: &str, _kartu: &Kartu) -> Result<String, GalatGerbang> {
+        Ok(String::new())
+    }
+
+    fn hapus_pesan(&self, _kanal: &str, _id_pesan: &str) -> Result<(), GalatGerbang> {
+        Ok(())
+    }
+}
+
+#[test]
+fn panel_dihapus_bila_isi_pesan_gagal() {
+    let simpanan = Simpanan::dalam_memori("uji-jaga-grup").unwrap();
+    let hasil = botsmith_jaga_grup::jalankan(
+        &GerbangTanpaId,
+        &simpanan,
+        "!lapor spam",
+        &konteks(Some(("target-pesan-1", "target-1"))),
+    );
+    assert!(hasil.is_err());
+    assert!(simpanan.semua_panel_aktif().unwrap().is_empty());
+}
+
+#[test]
+fn tombol_tidak_dapat_ditekan_dua_kali() {
+    let gerbang = GerbangTiruan::baru();
+    let simpanan = Simpanan::dalam_memori("uji-jaga-grup").unwrap();
+    let id = simpanan.buat_panel(&panel_baru(1_000)).unwrap();
+    let id_str = format!("jg:{id}:peringatkan");
+
+    let pertama =
+        tangani_tombol(&gerbang, &simpanan, &interaksi(&id_str, "pelapor-1", false, 900)).unwrap();
+    assert!(matches!(pertama, HasilTombol::Selesai { .. }));
+
+    let kedua =
+        tangani_tombol(&gerbang, &simpanan, &interaksi(&id_str, "pelapor-1", false, 900)).unwrap();
+    let HasilTombol::Ditolak { kartu } = kedua else {
+        panic!("tombol kedua harus ditolak");
+    };
+    assert_eq!(kartu.judul, "Kode: E-0006");
+    assert_eq!(simpanan.jumlah_peringatan("guild-1", "target-1").unwrap(), 1);
+    assert_eq!(gerbang.jumlah(), 0);
 }
 
 #[test]

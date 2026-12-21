@@ -4,7 +4,7 @@ use botsmith_inti::{
     DISCORD_ISI_MAKS, DISCORD_JUDUL_MAKS, DISCORD_KAKI_MAKS, DISCORD_KOLOM_MAKS,
     DISCORD_NAMA_KOLOM_MAKS, DISCORD_NILAI_KOLOM_MAKS, DISCORD_TOTAL_MAKS, ID_TOMBOL_MAKS,
     ISI_MAKS, JUDUL_MAKS, KAKI_MAKS, KODE_ERROR_MAKS, KOLOM_MAKS, LABEL_TOMBOL_MAKS,
-    NAMA_KOLOM_MAKS, NILAI_KOLOM_MAKS, PESAN_MAKS, TOMBOL_MAKS, TOTAL_MAKS,
+    NAMA_KOLOM_MAKS, NILAI_KOLOM_MAKS, PESAN_MAKS, TOMBOL_MAKS, TOTAL_MAKS, LOG_DETAIL_MAKS,
 };
 
 fn ulang(c: char, n: usize) -> String {
@@ -172,6 +172,24 @@ fn galat_tidak_membocorkan_rahasia() {
 }
 
 #[test]
+fn redaksi_menutup_nilai_berkurung_dan_kunci_tambahan() {
+    let detail = concat!(
+        "DISCORD_TOKEN=\"abcdefghijklmnopqrstuv.MnOpQr.abcd1234efgh5678ijkl9012\" ",
+        "api-key: 'rahasia satu dua' client_secret=\"nilai tiga empat\" ",
+        "Authorization: Bearer rahasiaBtoken ",
+        "teks biasa: aman saja"
+    );
+    let bersih = botsmith_inti::kode_error::redaksi(detail);
+    assert!(!bersih.contains("abcdefghijklmnopqrstuv"));
+    assert!(!bersih.contains("rahasia satu dua"));
+    assert!(!bersih.contains("nilai tiga empat"));
+    assert!(!bersih.contains("rahasiaBtoken"));
+    assert!(!bersih.contains("Bearer"));
+    assert!(bersih.contains("teks biasa: aman saja"));
+    assert!(bersih.matches("[REDACTED]").count() >= 4);
+}
+
+#[test]
 fn log_lokal_berisi_detail_yang_sudah_diredaksi() {
     let token = "abcdefghijklmnopqrstuv.MnOpQr.abcd1234efgh5678ijkl9012";
     let detail = format!("DISCORD_TOKEN={token} password=sangatrahasia");
@@ -181,6 +199,20 @@ fn log_lokal_berisi_detail_yang_sudah_diredaksi() {
     let isi = std::fs::read_to_string(path).unwrap();
     assert!(!isi.contains(token));
     assert!(!isi.contains("sangatrahasia"));
+    assert!(isi.contains("[REDACTED]"));
+}
+
+#[test]
+fn log_lokal_meratakan_baris_dan_membatasi_panjang() {
+    let detail = format!(
+        "password=\"{}\"\npassword=rahasia-akhir",
+        "x".repeat(LOG_DETAIL_MAKS + 50)
+    );
+    let nama = format!("uji-log-v03-{}", std::process::id());
+    let path = botsmith_inti::kode_error::catat_detail(&nama, &detail).unwrap();
+    let isi = std::fs::read_to_string(path).unwrap();
+    assert_eq!(isi.lines().count(), 1);
+    assert!(isi.chars().count() <= LOG_DETAIL_MAKS + 24);
     assert!(isi.contains("[REDACTED]"));
 }
 

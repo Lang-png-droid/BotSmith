@@ -20,7 +20,7 @@ Aturan `.env` dan token. Kebijakan agen, bukan sandbox OS.
 - `jaga_env({ bot })` → `{ ada_env, ada_example, kunci: ["DISCORD_TOKEN"], ukuran_env }`. Tidak pernah mengembalikan nilai env.
 - `satpam({ bot })` → `{ status, kode_temuan }`. Wajib lulus sebelum `uji`. Memeriksa pola token, `.gitignore`, `.env.*` kembar, izin berlebih, status PLAN, `cargo audit --deny warnings` (`E-AUDIT-TOOL` bila tool belum terpasang).
 
-## Batas izin v0.2
+## Batas izin v0.3
 
 | Balok | Izin maksimal | Izin dilarang |
 | :---- | :---- | :---- |
@@ -41,7 +41,7 @@ Data runtime `bot-saya/bot-jaga-grup/data.sqlite` wajib diabaikan git dan tidak 
 2. Menetapkan `status` menjadi `disetujui` di `PLAN.md`.
 3. Melanjutkan `uji` bila `satpam` gagal.
 4. Menonaktifkan rule di `.omp/config.yml` atau melewati `satpam`.
-5. Izin balok melebihi tabel izin v0.2 (Perintah Dasar: baca perintah + balas pesan saja; Jaga Grup: hapus pesan, peringatkan, tendang/blokir).
+5. Izin balok melebihi tabel izin v0.3 (Perintah Dasar: baca perintah + balas pesan saja; Jaga Grup: hapus pesan, peringatkan, tendang/blokir).
 
 ## Saat diblokir
 

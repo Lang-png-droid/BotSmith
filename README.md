@@ -1,8 +1,8 @@
-# BotSmith v0.2
+# BotSmith v0.3
 
 Bengkel untuk developer lepas yang membangun bot Discord dengan Rust. BotSmith menyediakan aturan AI, satu aplikasi MCP, kerangka Rust, dan rangka awal bot supaya bot tetap ringan, cepat, aman, dan rapi.
 
-Versi aktif: **v0.2** (Windows). v1.0 hanya roadmap; rincian ada di Ekosistem Bot Rust.md bagian Roadmap.
+Versi aktif: **v0.3** (Windows). v0.3 adalah stabilisasi v0.2; v1.0 hanya roadmap. Rincian ada di Ekosistem Bot Rust.md bagian Roadmap.
 
 ## Isi bengkel
 
@@ -97,7 +97,7 @@ Get-Content $envPath | ForEach-Object {
 .\target-bersama\release\bot-jaga-grup.exe
 ```
 
-## Mencoba bot Jaga Grup (v0.2)
+## Mencoba bot Jaga Grup (v0.3)
 
 `bot-saya/bot-jaga-grup/` memakai balok `dasar` + `jaga-grup`. `PLAN.md`-nya sudah disetujui pemilik.
 
@@ -106,7 +106,7 @@ Get-Content $envPath | ForEach-Object {
 3. Di server Discord, balas pesan pelanggar dengan `!lapor <alasan>` (atau awalan `!`/`/`/tanpa awalan sesuai bot). Bot membuat kartu panel dengan 4 tombol: `Peringatkan`, `Hapus pesan`, `Tendang`, `Blokir`.
 4. Hanya pelapor atau moderator yang boleh menekan tombol. Tombol aktif 300 detik; setelah itu atau setelah bot nyala ulang, tombol dinonaktifkan. Data panel dan peringatan tersimpan di `data.sqlite` (diabaikan git).
 
-## Batas v0.2
+## Batas v0.3
 
 - Balok `dasar` (Perintah Dasar: baca perintah + balas pesan) dan `jaga-grup` (laporan, peringatan, hapus pesan, tendang, blokir).
 - Kombinasi `rakit`: `["dasar"]`, `["jaga-grup"]`, `["dasar","jaga-grup"]`. Daftar kosong, duplikat, atau balok lain ditolak.
@@ -117,7 +117,7 @@ Get-Content $envPath | ForEach-Object {
 
 ## Mencoba bot musik (roadmap v1.0)
 
-BotSmith **v0.2 belum punya balok musik**. `balok-musik` ada di roadmap **v1.0** dan tidak boleh dibangun di v0.2. Bagian ini menjelaskan langkah persiapan yang boleh dilakukan sekarang dan alur yang berlaku setelah dukungan v1.0 ada.
+BotSmith **v0.3 belum punya balok musik**. `balok-musik` ada di roadmap **v1.0** dan tidak boleh dibangun di v0.3. Bagian ini menjelaskan langkah persiapan yang boleh dilakukan sekarang dan alur yang berlaku setelah dukungan v1.0 ada.
 
 1. **Siapkan rangka bot.** Salin `bot-saya/bot-pertama/` ke `bot-saya/<nama-bot-musik>/`, sesuaikan `name` di `Cargo.toml` bot, dan tambahkan path-nya ke `members` root `Cargo.toml` bila perlu.
 2. **Isi rencana.** Tulis `PLAN.md` (kategori Musik, balok `musik`, usulan dependensi baru seperti `songbird`, dan alat suara luar seperti `ffmpeg`/`yt-dlp` bila diperlukan), `PRD.md`, dan `DESIGN.md`. Front matter `PLAN.md` dimulai dengan:
@@ -131,7 +131,7 @@ approved_at: ""
 ```
 
 3. **Minta persetujuan pemilik.** Pemilik proyek mengubah `status` menjadi `disetujui`, mengisi `approved_by` + `approved_at`, dan menyetujui setiap dependensi baru (`songbird`, alat suara luar). Agen dilarang menetapkan persetujuan.
-4. **Tunggu dukungan v1.0.** `rakit` v0.2 menerima `["dasar"]`, `["jaga-grup"]`, dan `["dasar","jaga-grup"]`; bot musik belum bisa dirakit lewat MCP sampai `mesin-rust/balok-musik/` dan `rakit` yang menerima `musik` dibuat lewat rencana v1.0 yang disetujui. Jangan bypass gate atau memakai `cargo build` langsung untuk artefak bot.
+4. **Tunggu dukungan v1.0.** `rakit` v0.3 menerima `["dasar"]`, `["jaga-grup"]`, dan `["dasar","jaga-grup"]`; bot musik belum bisa dirakit lewat MCP sampai `mesin-rust/balok-musik/` dan `rakit` yang menerima `musik` dibuat lewat rencana v1.0 yang disetujui. Jangan bypass gate atau memakai `cargo build` langsung untuk artefak bot.
 5. **Alur setelah dukungan v1.0 ada.** Panggil MCP berurutan:
 
 ```text
@@ -167,10 +167,10 @@ botsmith/
 ├── mcp/                        # crate botsmith-mcp (4 tool)
 ├── bot-saya/
 │   ├── bot-pertama/            # rangka awal contoh
-│   └── bot-jaga-grup/          # contoh Jaga Grup v0.2 (PLAN disetujui)
+│   └── bot-jaga-grup/          # contoh Jaga Grup v0.3 (PLAN disetujui)
 ├── arsip/                      # transkrip grill + arsip/kolaborasi (arsip, bukan aturan)
 ├── AGENTS.md
-├── Ekosistem Bot Rust.md       # spesifikasi kanonik v0.2
+├── Ekosistem Bot Rust.md       # spesifikasi kanonik v0.3
 ├── SECURITY.md
 └── README.md
 ```
@@ -178,9 +178,10 @@ botsmith/
 ## Status verifikasi
 
 - v0.1 (historis): `bot-pertama` lulus `rakit`, `satpam`, `uji(tiruan)`, `uji(asli)`, dan uji manual `ping`/`bantuan` di server tes.
-- v0.2 MCP (`jaga_env`, `rakit`, `satpam`, `uji`) untuk `bot-jaga-grup`: lolos. `rakit({ bot: "bot-jaga-grup", balok: ["dasar","jaga-grup"] })` → `status: "berhasil"`, `exe_path: C:\Project\BotSmith\target-bersama\release\bot-jaga-grup.exe`, `size_bytes: 5045760`, `sha256: 8c47929c7db672f22564ee7f48baf693ef53c8697873a7438147fe870c53a893`.
+- v0.2 (historis): MCP (`jaga_env`, `rakit`, `satpam`, `uji`) untuk `bot-jaga-grup`: lolos. `rakit({ bot: "bot-jaga-grup", balok: ["dasar","jaga-grup"] })` → `status: "berhasil"`, `exe_path: C:\Project\BotSmith\target-bersama\release\bot-jaga-grup.exe`, `size_bytes: 5045760`, `sha256: 8c47929c7db672f22564ee7f48baf693ef53c8697873a7438147fe870c53a893`.
+- v0.3 MCP (`jaga_env`, `rakit`, `satpam`, `uji`) untuk `bot-jaga-grup`: lolos. `rakit({ bot: "bot-jaga-grup", balok: ["dasar","jaga-grup"] })` → `status: "berhasil"`, `exe_path: C:\Project\BotSmith\target-bersama\release\bot-jaga-grup.exe`, `size_bytes: 5048320`, `sha256: 0b44e65002b148739ca8672c2c5773fa50df5ff94426acd3a23408e0f20291fb`.
 - `satpam`: `bot-jaga-grup` dan `bot-pertama` keduanya `status: "lulus"`, `kode_temuan: []`.
-- `uji({ bot: "bot-jaga-grup", mode: "tiruan" })`: `lulus`, `test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out`.
+- `uji({ bot: "bot-jaga-grup", mode: "tiruan" })`: `lulus`, `test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out`.
 - `uji({ bot: "bot-jaga-grup", mode: "asli" })`: `lulus`, `bot-jaga-grup siap: penanda terlihat` (`BOTSMITH_SIAP` dan `BOTSMITH_UJI_OK`).
 - Uji manual Jaga Grup di server Discord nyata: lulus (dilaporkan pemilik).
 

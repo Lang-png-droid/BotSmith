@@ -27,7 +27,7 @@ Batas hard Discord: title 256, description 4096, field name 256, field value 102
 
 ## Warna
 
-- Tema bot: `#5865F2` — dikunci tetap untuk semua bot di v0.2, bukan konfigurasi per bot
+- Tema bot: `#5865F2` — dikunci tetap untuk semua bot di v0.2/v0.3, bukan konfigurasi per bot
 - Berhasil: `#57F287`
 - Hati-hati: `#FEE75C`
 - Gagal: `#ED4245`
@@ -40,7 +40,7 @@ Warna tanda dikunci tetap; bot hanya mengganti warna tema.
 - Detail mentah ke `%LOCALAPPDATA%/BotSmith/logs/<bot>.log` setelah token/password di-redaksi.
 - Detail mentah **tidak pernah** masuk embed atau balasan MCP.
 
-## v0.2
+## v0.3
 
 - Emoji biasa opsional (boleh dipakai, bukan wajib). Tidak ada ikon/gambar kustom.
 - Tombol interaktif diizinkan: maksimal 5 per kartu, label maksimal 80, `custom_id` maksimal 100. Tombol mati setelah 300 detik atau saat bot nyala ulang.

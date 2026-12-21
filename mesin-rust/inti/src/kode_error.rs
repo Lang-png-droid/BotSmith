@@ -4,10 +4,12 @@ use std::env;
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::PathBuf;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::kartu::{potong, KODE_ERROR_MAKS};
 
 pub const PESAN_MAKS: usize = 80;
+pub const LOG_DETAIL_MAKS: usize = 2000;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KodeError {
@@ -89,9 +91,14 @@ pub fn catat_detail(bot: &str, detail: &str) -> io::Result<PathBuf> {
     if let Some(induk) = path.parent() {
         fs::create_dir_all(induk)?;
     }
-    let aman = redaksi(detail);
+    let aman = redaksi(detail).replace('\r', " ").replace('\n', " ");
+    let aman = potong(&aman, LOG_DETAIL_MAKS);
+    let detik = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
     let mut file = OpenOptions::new().create(true).append(true).open(&path)?;
-    writeln!(file, "{}", aman)?;
+    writeln!(file, "[{detik}] {aman}")?;
     Ok(path)
 }
 
@@ -102,10 +109,59 @@ fn tampak_seperti_token(t: &str) -> bool {
 }
 
 fn kunci_rahasia(k: &str) -> bool {
-    let k = k.to_ascii_lowercase();
-    ["token", "password", "passwd", "secret", "credential", "apikey", "api_key"]
-        .iter()
-        .any(|kata| k.contains(kata))
+    let k = k.to_ascii_lowercase().replace('-', "_");
+    [
+        "token",
+        "password",
+        "passwd",
+        "pwd",
+        "secret",
+        "credential",
+        "apikey",
+        "api_key",
+        "authorization",
+        "private_key",
+    ]
+    .iter()
+    .any(|kata| k.contains(kata))
+}
+
+fn tulis_nilai(akhir: &mut String, karakter: &[char], mut j: usize, sembunyi: bool) -> (usize, bool) {
+    if j < karakter.len() && (karakter[j] == '"' || karakter[j] == '\'') {
+        let penutup = karakter[j];
+        akhir.push(penutup);
+        j += 1;
+        let awal = j;
+        while j < karakter.len() && karakter[j] != penutup {
+            j += 1;
+        }
+        let nilai: String = karakter[awal..j].iter().collect();
+        if sembunyi && !nilai.is_empty() && nilai != "[REDACTED]" {
+            akhir.push_str("[REDACTED]");
+        } else {
+            akhir.push_str(&nilai);
+        }
+        if j < karakter.len() {
+            akhir.push(penutup);
+            j += 1;
+        }
+        return (j, false);
+    }
+    let awal = j;
+    while j < karakter.len() && !karakter[j].is_whitespace() && karakter[j] != ',' {
+        j += 1;
+    }
+    let nilai: String = karakter[awal..j].iter().collect();
+    if nilai.eq_ignore_ascii_case("bearer") && sembunyi {
+        akhir.push_str("[REDACTED]");
+        return (j, true);
+    }
+    if sembunyi && !nilai.is_empty() && nilai != "[REDACTED]" {
+        akhir.push_str("[REDACTED]");
+    } else {
+        akhir.push_str(&nilai);
+    }
+    (j, false)
 }
 
 /// Redaksi dua lapis: token panjang/bentuk Discord, lalu nilai kunci sensitif.
@@ -140,65 +196,77 @@ pub fn redaksi(detail: &str) -> String {
     let karakter: Vec<char> = pertama.chars().collect();
     let mut akhir = String::with_capacity(pertama.len());
     let mut i = 0;
+    let mut rahasia = false;
     while i < karakter.len() {
-        if karakter[i].is_ascii_alphabetic() || karakter[i] == '_' {
+        let c = karakter[i];
+        if c == '"' || c == '\'' {
+            if rahasia {
+                let (sesudah, lanjut) = tulis_nilai(&mut akhir, &karakter, i, true);
+                i = sesudah;
+                rahasia = lanjut;
+            } else {
+                akhir.push(c);
+                i += 1;
+            }
+            continue;
+        }
+        if rahasia && (c.is_ascii_alphanumeric() || c == '_' || c == '-' || c == '.') {
+            let (sesudah, lanjut) = tulis_nilai(&mut akhir, &karakter, i, true);
+            i = sesudah;
+            rahasia = lanjut;
+            continue;
+        }
+        if c.is_ascii_alphabetic() || c == '_' {
             let awal = i;
             while i < karakter.len()
-                && (karakter[i].is_ascii_alphanumeric() || karakter[i] == '_')
+                && (karakter[i].is_ascii_alphanumeric()
+                    || karakter[i] == '_'
+                    || karakter[i] == '-')
             {
                 i += 1;
             }
             let kunci: String = karakter[awal..i].iter().collect();
             akhir.push_str(&kunci);
+            let sensitif = kunci_rahasia(&kunci)
+                || kunci.eq_ignore_ascii_case("bearer")
+                || kunci.eq_ignore_ascii_case("bot");
             let mut j = i;
             while j < karakter.len() && karakter[j] == ' ' {
                 j += 1;
             }
             if j < karakter.len() && (karakter[j] == '=' || karakter[j] == ':') {
+                for ruang in &karakter[i..j] {
+                    akhir.push(*ruang);
+                }
                 akhir.push(karakter[j]);
                 j += 1;
-                while j < karakter.len() && (karakter[j] == ' ' || karakter[j] == '"') {
-                    akhir.push(karakter[j]);
-                    j += 1;
-                }
-                let nilai_awal = j;
-                while j < karakter.len()
-                    && !karakter[j].is_whitespace()
-                    && karakter[j] != ','
-                    && karakter[j] != '"'
-                {
-                    j += 1;
-                }
-                let nilai: String = karakter[nilai_awal..j].iter().collect();
-                if kunci_rahasia(&kunci) && !nilai.is_empty() && nilai != "[REDACTED]" {
-                    akhir.push_str("[REDACTED]");
-                } else {
-                    akhir.push_str(&nilai);
-                }
-                i = j;
-            } else if kunci_rahasia(&kunci)
-                || kunci.eq_ignore_ascii_case("bearer")
-                || kunci.eq_ignore_ascii_case("bot")
-            {
-                let mut j = i;
+                let awal_ruang = j;
                 while j < karakter.len() && karakter[j] == ' ' {
-                    akhir.push(karakter[j]);
                     j += 1;
                 }
-                let nilai_awal = j;
-                while j < karakter.len() && !karakter[j].is_whitespace() && karakter[j] != ',' {
-                    j += 1;
+                for ruang in &karakter[awal_ruang..j] {
+                    akhir.push(*ruang);
                 }
-                let nilai: String = karakter[nilai_awal..j].iter().collect();
-                if !nilai.is_empty() && nilai != "[REDACTED]" {
-                    akhir.push_str("[REDACTED]");
-                }
-                i = j;
+                let (sesudah, lanjut) = tulis_nilai(&mut akhir, &karakter, j, sensitif || rahasia);
+                i = sesudah;
+                rahasia = lanjut;
+                continue;
             }
-        } else {
-            akhir.push(karakter[i]);
-            i += 1;
+            for ruang in &karakter[i..j] {
+                akhir.push(*ruang);
+            }
+            if sensitif || rahasia {
+                let (sesudah, lanjut) = tulis_nilai(&mut akhir, &karakter, j, true);
+                i = sesudah;
+                rahasia = lanjut;
+            } else {
+                i = j;
+                rahasia = false;
+            }
+            continue;
         }
+        akhir.push(c);
+        i += 1;
     }
     akhir
 }

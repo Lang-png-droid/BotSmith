@@ -171,6 +171,12 @@ impl Simpanan {
     }
 
     pub fn isi_pesan_panel(&self, id: i64, pesan: &str) -> Result<(), GalatGerbang> {
+        if pesan.trim().is_empty() {
+            return Err(GalatGerbang(KodeError::baru(
+                "E-0004",
+                "ID pesan tidak sah",
+            )));
+        }
         let koneksi = self.koneksi()?;
         koneksi
             .execute(
@@ -187,6 +193,18 @@ impl Simpanan {
             .execute("DELETE FROM panel WHERE id = ?1", params![id])
             .map_err(|e| galat(&self.bot, e))?;
         Ok(())
+    }
+
+    /// Klaim panel aktif secara atomik. Hanya satu pemanggil yang mendapat `true`.
+    pub fn klaim_panel(&self, id: i64) -> Result<bool, GalatGerbang> {
+        let koneksi = self.koneksi()?;
+        let berubah = koneksi
+            .execute(
+                "UPDATE panel SET status = ?2 WHERE id = ?1 AND status = ?3",
+                params![id, STATUS_SELESAI, STATUS_AKTIF],
+            )
+            .map_err(|e| galat(&self.bot, e))?;
+        Ok(berubah == 1)
     }
 
     pub fn tandai_status(&self, id: i64, status: &str) -> Result<(), GalatGerbang> {

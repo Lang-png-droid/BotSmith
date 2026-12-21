@@ -1,6 +1,6 @@
-# Ekosistem Bot Rust — Spesifikasi Kanonik BotSmith v0.2
+# Ekosistem Bot Rust — Spesifikasi Kanonik BotSmith v0.3
 
-Dokumen ini adalah spesifikasi kanonik **BotSmith v0.2**. Sumber keputusan: transkrip grill di `arsip/transkrip-grill-botsmith.md` (arsip, bukan aturan) dan rencana audit yang disetujui. Bila ada perbedaan, dokumen ini yang berlaku.
+Dokumen ini adalah spesifikasi kanonik **BotSmith v0.3**. Sumber keputusan: transkrip grill di `arsip/transkrip-grill-botsmith.md` (arsip, bukan aturan), rencana audit yang disetujui, dan keputusan stabilisasi v0.3. Bila ada perbedaan, dokumen ini yang berlaku.
 
 ---
 
@@ -27,7 +27,7 @@ Kontrol memori dan CPU, cepat, dan biner ringan. Rust dipilih karena hasilnya te
 
 ### Batas aktif
 
-- v0.2 menyediakan **Perintah Dasar** (`bot-saya/bot-pertama/`) dan **Jaga Grup** (`bot-saya/bot-jaga-grup/`) dengan balok `dasar` dan `jaga-grup`.
+- v0.3 menyediakan **Perintah Dasar** (`bot-saya/bot-pertama/`) dan **Jaga Grup** (`bot-saya/bot-jaga-grup/`) dengan balok `dasar` dan `jaga-grup`, tanpa balok baru.
 - **Musik** (v1.0) ada di Roadmap, bukan target aktif.
 - Kategori bot lain tidak dibangun sebelum ditetapkan sebagai versi aktif baru.
 
@@ -35,15 +35,24 @@ Kontrol memori dan CPU, cepat, dan biner ringan. Rust dipilih karena hasilnya te
 
 ## Status & Versi Aktif
 
-**Versi aktif: BotSmith v0.2.** Hanya v0.2 yang boleh dikerjakan. v1.0 ada di bagian Roadmap dan bukan target aktif.
+**Versi aktif: BotSmith v0.3.** v0.3 adalah stabilisasi v0.2: perilaku v0.2 dipertahankan, dengan redaksi log, klaim panel atomik, dan sapuan yang tahan galat. v1.0 ada di bagian Roadmap dan bukan target aktif.
 
 ### Tabel versi (satu-satunya definisi versi)
 
 | Versi | Yang Dibikin | Target Utama |
 | :---- | :---- | :---- |
 | **v0.1** | Gudang `target-bersama/`, `mesin-rust/inti/`, `mesin-rust/balok-dasar/`, `mesin-rust/discord-tiruan/`, satu MCP dengan 4 tool, `.env` dua lapis, kartu emoji biasa, dokumen `PRD.md`/`DESIGN.md`/`AGENTS.md`, skills, cetakan dokumen, satu `bot-saya/bot-pertama/` | Membuktikan alur rencana → rakit → satpam → uji tiruan berjalan dan folder bot tetap kecil |
-| **v0.2** (aktif) | Tambah `mesin-rust/balok-jaga-grup/`, data `SQLite` (`data.sqlite`), tombol interaktif yang mati saat bot nyala ulang, `bot-saya/bot-jaga-grup/` | Membuktikan bot bisa menyimpan data dan mengatur tombol dengan aman |
+| **v0.2** | Tambah `mesin-rust/balok-jaga-grup/`, data `SQLite` (`data.sqlite`), tombol interaktif yang mati saat bot nyala ulang, `bot-saya/bot-jaga-grup/` | Membuktikan bot bisa menyimpan data dan mengatur tombol dengan aman |
+| **v0.3** (aktif) | Stabilisasi v0.2: redaksi log lebih luas, klaim panel atomik, sapuan kedaluwarsa lanjut setelah galat, pembersihan panel gagal, dan konsistensi versi | Membuktikan perilaku v0.2 tetap aman saat log dan panel menghadapi kondisi gagal |
 | **v1.0** | Tambah `mesin-rust/balok-musik/`, cek alat suara luar saat nyala, tes file lagu mini (< 50 KB), ikon dan gambar buatan sendiri berukuran kecil | Ekosistem lengkap untuk 3 kategori utama |
+
+### Cakupan v0.3 — yang MASUK
+
+1. `mesin-rust/inti/src/kode_error.rs`: redaksi nilai berkutip, variasi kunci rahasia, satu baris log per detail, dan batas panjang `LOG_DETAIL_MAKS`.
+2. `mesin-rust/balok-jaga-grup/src/simpanan.rs`: klaim panel atomik dan penolakan ID pesan kosong.
+3. `mesin-rust/balok-jaga-grup/src/lib.rs`: klaim sebelum efek samping tombol, sapuan lanjut setelah galat `ubah_pesan`, dan penghapusan panel bila `isi_pesan_panel` gagal.
+4. Tes `botsmith-uji` untuk redaksi, klaim ganda, sapuan gagal, dan panel gagal.
+5. Pelabelan versi v0.3 di dokumentasi, skill, dan kaki kartu; tidak ada dependensi atau balok baru.
 
 ### Cakupan v0.2 — yang MASUK
 
@@ -78,7 +87,7 @@ Kontrol memori dan CPU, cepat, dan biner ringan. Rust dipilih karena hasilnya te
 
 ### Toolchain
 
-- Rust/Cargo **1.97.0**, target Windows saja untuk v0.2. Jangan klaim dukungan Linux/HP.
+- Rust/Cargo **1.97.0**, target Windows saja untuk v0.3. Jangan klaim dukungan Linux/HP.
 - Workspace root `Cargo.toml`:
 
 ```toml
@@ -142,11 +151,11 @@ Cargo membaca config dari cwd dan parent; path relatif dihitung dari parent dire
 7. **Kunci `.env` dua lapis:** `.env` + `.gitignore` + guard omp + `satpam`. Lihat bagian Keamanan.
 8. **Desain kartu:** satu cetakan baku dari `mesin-rust/inti/`; tiap bot hanya ganti warna tema. Warna tanda (berhasil/hati-hati/gagal) dikunci tetap.
 9. **Teks panjang:** dipotong rapi dengan `...`; detail error diumpetkan, kartu hanya menampilkan kode pendek.
-10. **Ikon/gambar:** v0.2 hanya emoji biasa. Ikon/gambar sendiri masuk v1.0.
+10. **Ikon/gambar:** v0.2/v0.3 hanya emoji biasa. Ikon/gambar sendiri masuk v1.0.
 11. **Bentuk MCP:** satu aplikasi MCP dengan 4 tool.
-12. **Lingkungan kerja:** Windows dulu untuk v0.2.
+12. **Lingkungan kerja:** Windows dulu untuk v0.2/v0.3.
 13. **Nama:** **BotSmith**.
-14. **Versi aktif:** v0.2. v1.0 adalah roadmap.
+14. **Versi aktif:** v0.3. v1.0 adalah roadmap.
 15. **Pemisahan tugas:** Skills = buku aturan untuk AI. MCP = tangan pelaksana (rakit, uji, satpam, jaga `.env`).
 
 ---
@@ -252,7 +261,7 @@ bot-saya/**/data.sqlite*
 
 1. Aturan approval dan `toolInterceptor` omp adalah **kebijakan agen, BUKAN sandbox OS**. Jangan menjanjikan jaminan tingkat OS.
 2. Aturan itu hanya mengikat agen omp yang memuat config proyek (`.omp/config.yml`), bukan manusia yang menjalankan perintah manual, bukan terminal biasa, bukan agen lain di luar omp.
-3. Jaminan tingkat OS butuh ACL/akun terpisah; itu di luar v0.2.
+3. Jaminan tingkat OS butuh ACL/akun terpisah; itu di luar cakupan v0.2/v0.3.
 4. **Jangan menjalankan omp dari dalam folder bot** (`bot-saya/<bot>/`) karena omp memuat `.env` terdekat untuk kredensial provider. Jalankan omp dari root proyek.
 5. `tools.restrictedFolders` hanya memaksa prompt, bukan hard block; `bash.patterns` tidak mengubah `eval`, sehingga `tools.approval.eval: deny` wajib.
 6. Config enforcement omp di `.omp/config.yml`: `toolInterceptor.enabled: true` dengan dua rule — (a) blokir akses pola `.env` (kecuali `.env.example`) di semua tool; (b) blokir penulisan status persetujuan `disetujui` oleh tool tulis/edit/bash/eval. Ditambah `tools.approval.eval: deny`.
@@ -262,7 +271,7 @@ bot-saya/**/data.sqlite*
 
 - Front matter awal: `status: draf`, `approved_by: ""`, `approved_at: ""`.
 - Hanya pemilik proyek yang mengubah nilai `status` menjadi `disetujui`.
-- `approved_at` adalah metadata yang ditulis pemilik; v0.2 tidak mensyaratkan format tertentu.
+- `approved_at` adalah metadata yang ditulis pemilik; v0.2/v0.3 tidak mensyaratkan format tertentu.
 - `satpam` dan `rakit` menolak bila `status != disetujui` atau `approved_by` kosong.
 
 ### Batas izin per balok
@@ -270,7 +279,7 @@ bot-saya/**/data.sqlite*
 | Balok | Izin maksimal | Izin dilarang |
 | :---- | :---- | :---- |
 | **Perintah Dasar** (v0.1) | Membaca perintah dan membalas pesan | Menghapus pesan, mengeluarkan anggota, mengubah aturan server |
-| **Jaga Grup** (v0.2, aktif) | Menghapus pesan pelanggar, memberi peringatan, mengeluarkan/memblokir anggota | Menghapus saluran utama, mengatur peran pemilik, mengubah pengaturan inti server |
+| **Jaga Grup** (v0.2, aktif di v0.3) | Menghapus pesan pelanggar, memberi peringatan, mengeluarkan/memblokir anggota | Menghapus saluran utama, mengatur peran pemilik, mengubah pengaturan inti server |
 | **Musik** (v1.0, roadmap) | Masuk ruang suara dan memutar audio | Mengelola pesan, mengatur anggota, mengubah pengaturan server |
 
 `GerbangDiscord::hapus_pesan` ada sebagai no-op di `bot-pertama` v0.1 untuk persiapan v0.2; Perintah Dasar tetap tidak punya izin menghapus pesan. `ubah_pesan`, `tendang`, dan `blokir` default `E-0005` di `GerbangDiscord`.
@@ -288,7 +297,7 @@ bot-saya/**/data.sqlite*
 
 ### Log error
 
-- Detail mentah error ditulis ke `%LOCALAPPDATA%/BotSmith/logs/<bot>.log` setelah token/password di-redaksi.
+- Detail mentah error ditulis ke `%LOCALAPPDATA%/BotSmith/logs/<bot>.log` setelah token/password di-redaksi, satu baris per detail, maksimal `LOG_DETAIL_MAKS` karakter.
 - Detail mentah tidak pernah masuk embed atau balasan MCP.
 
 ---
@@ -335,7 +344,7 @@ Semua balok memakai satu cetakan kartu dari `mesin-rust/inti/`. Angka di bawah w
 | Hati-hati (peringatan) | `#FEE75C` |
 | Gagal (error) | `#ED4245` |
 
-Warna tema `#5865F2` dikunci tetap untuk semua bot di v0.2 (bukan konfigurasi per bot); warna tanda juga dikunci tetap di semua bot.
+Warna tema `#5865F2` dikunci tetap untuk semua bot di v0.2/v0.3 (bukan konfigurasi per bot); warna tanda juga dikunci tetap di semua bot.
 
 ### Format kartu error
 
@@ -347,8 +356,8 @@ Warna tema `#5865F2` dikunci tetap untuk semua bot di v0.2 (bukan konfigurasi pe
 ### Bentuk kartu
 
 1. Satu susunan baku: garis warna, judul, isi, kolom baris, catatan bawah (footer).
-2. v0.2 memakai emoji biasa sebagai opsional (boleh dipakai, bukan wajib); tanpa ikon/gambar buatan sendiri.
-3. v0.2 boleh memakai tombol interaktif (maksimal 5 per kartu, label maksimal 80, `custom_id` maksimal 100); tombol nonaktif setelah 300 detik atau saat bot nyala ulang.
+2. v0.2/v0.3 memakai emoji biasa sebagai opsional (boleh dipakai, bukan wajib); tanpa ikon/gambar buatan sendiri.
+3. v0.2/v0.3 boleh memakai tombol interaktif (maksimal 5 per kartu, label maksimal 80, `custom_id` maksimal 100); tombol nonaktif setelah 300 detik atau saat bot nyala ulang.
 
 ### Pemeriksaan wajib di `discord-tiruan`
 
@@ -445,9 +454,9 @@ Status verifikasi terukur saat ini: `rakit` MCP berhasil (artefak `target-bersam
 
 ## Roadmap
 
-Roadmap bukan izin untuk membangun fitur yang belum aktif. Versi aktif tetap v0.2; v1.0 belum aktif sampai rencana v1.0 disetujui pemilik. Urutan versi setelah v0.1 adalah v0.2 lalu v1.0; tidak ada versi perantara lain yang ditetapkan.
+Roadmap bukan izin untuk membangun fitur yang belum aktif. Versi aktif tetap v0.3; v1.0 belum aktif sampai rencana v1.0 disetujui pemilik. Urutan versi setelah v0.1 adalah v0.2, v0.3, lalu v1.0.
 
-### v0.2 — Jaga Grup, data, tombol (aktif)
+### v0.2 — Jaga Grup, data, tombol (selesai)
 
 Tujuan: membuktikan bot bisa menyimpan data dan mengatur tombol dengan aman.
 
@@ -468,6 +477,25 @@ Kriteria selesai:
 
 Status: implementasi v0.2 selesai dan diverifikasi offline (`cargo check`, `cargo test`, `cargo audit`, build MCP). Alur MCP untuk `bot-jaga-grup` lolos: `rakit(["dasar","jaga-grup"])` berhasil (`size_bytes: 5045760`, `sha256: 8c47929c7db672f22564ee7f48baf693ef53c8697873a7438147fe870c53a893`), `satpam` untuk `bot-jaga-grup` dan `bot-pertama` lulus (`kode_temuan: []`), `uji(tiruan)` lulus (22 passed; 0 failed), `uji(asli)` lulus dengan penanda `BOTSMITH_SIAP` dan `BOTSMITH_UJI_OK` terlihat. Uji manual di server Discord nyata lulus (dilaporkan pemilik).
 
+### v0.3 — Stabilisasi v0.2 (aktif)
+
+Tujuan: menjaga perilaku v0.2 tetap aman tanpa menambah dependensi, balok, atau fitur v1.0.
+
+Cakupan:
+- `mesin-rust/inti/`: redaksi log mencakup nilai berkutip dan variasi kunci rahasia; detail log satu baris dan dibatasi.
+- `mesin-rust/balok-jaga-grup/`: klaim panel atomik sebelum efek samping, sapuan lanjut setelah galat `ubah_pesan`, panel dihapus bila ID pesan gagal disimpan.
+- Tes offline untuk redaksi, klaim ganda, sapuan gagal, dan panel gagal.
+
+Prasyarat mulai:
+- v0.2 selesai.
+
+Kriteria selesai:
+- Perilaku v0.2 tetap lolos uji tiruan dan uji asli.
+- `cargo audit --deny warnings` lulus.
+- Tidak ada dependensi atau balok baru.
+
+Status: implementasi v0.3 selesai; hasil verifikasi dicatat di `README.md`.
+
 ### v1.0 — Musik, suara, ikon (belum aktif)
 
 Tujuan: ekosistem lengkap untuk 3 kategori utama (Perintah Dasar, Jaga Grup, Musik).
@@ -480,7 +508,7 @@ Cakupan:
 - MCP: `rakit` diperluas untuk menerima balok `musik` (detail kombinasi ditetapkan di rencana v1.0); `satpam` memeriksa izin balok Musik sesuai tabel batas izin; `uji` mencakup uji tiruan musik dan uji asli.
 
 Prasyarat mulai:
-- v0.2 selesai (kriteria selesai terpenuhi).
+- v0.3 selesai (kriteria selesai terpenuhi).
 - Rencana v1.0 disetujui pemilik.
 - Dependensi `songbird` dan alat suara luar disetujui pemilik.
 
@@ -493,7 +521,8 @@ Kriteria selesai:
 ### Urutan pengerjaan
 
 1. v0.1 selesai (historis).
-2. v0.2 aktif: rencana disetujui → `rusqlite` disetujui → implementasi `balok-jaga-grup`, SQLite, tombol → MCP `rakit`/`satpam`/`uji` diperbarui → verifikasi offline → v0.2 aktif; uji MCP penuh menunggu persetujuan `PLAN.md` bot baru.
-3. v1.0: rencana disetujui → `songbird` + alat suara luar disetujui → implementasi `balok-musik`, cek alat suara, tes file lagu mini, ikon/gambar → MCP diperbarui → verifikasi → v1.0 aktif.
+2. v0.2: rencana disetujui → `rusqlite` disetujui → implementasi `balok-jaga-grup`, SQLite, tombol → MCP `rakit`/`satpam`/`uji` diperbarui → verifikasi → v0.2 aktif.
+3. v0.3 aktif: stabilisasi redaksi dan lifecycle panel → verifikasi → v0.3 aktif.
+4. v1.0: rencana disetujui → `songbird` + alat suara luar disetujui → implementasi `balok-musik`, cek alat suara, tes file lagu mini, ikon/gambar → MCP diperbarui → verifikasi → v1.0 aktif.
 
 Gate tetap berlaku untuk setiap versi: pemilik menyetujui rencana dan dependensi baru; semua build lewat `rakit`; `satpam` sebelum `uji`; `uji(asli)` hanya setelah `satpam` dan `uji(tiruan)` lulus; agen dilarang menetapkan `status` menjadi `disetujui`.

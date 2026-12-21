@@ -13,4 +13,4 @@ pub use kartu::{
     KAKI_MAKS, KODE_ERROR_MAKS, KOLOM_MAKS, LABEL_TOMBOL_MAKS, NAMA_KOLOM_MAKS,
     NILAI_KOLOM_MAKS, TOMBOL_MAKS, TOTAL_MAKS,
 };
-pub use kode_error::{KodeError, PESAN_MAKS};
+pub use kode_error::{KodeError, LOG_DETAIL_MAKS, PESAN_MAKS};

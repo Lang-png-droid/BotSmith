@@ -1,4 +1,4 @@
-//! Titik masuk bot contoh v0.2. Tanpa fitur, tidak ada balok yang aktif.
+//! Titik masuk bot contoh v0.3. Tanpa fitur, tidak ada balok yang aktif.
 
 #[cfg(any(feature = "dasar", feature = "jaga-grup"))]
 mod bot {

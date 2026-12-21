@@ -16,7 +16,7 @@ pub const TOMBOL_AKSI: [&str; 4] = ["peringatkan", "hapus", "tendang", "blokir"]
 pub const MASA_TOMBOL_DETIK: i64 = 300;
 pub const SAPUAN_DETIK: u64 = 30;
 
-const KAKI: &str = "BotSmith v0.2";
+const KAKI: &str = "BotSmith v0.3";
 const TANPA_ALASAN: &str = "Tanpa alasan";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -128,7 +128,10 @@ pub fn jalankan(
                         let kartu = kartu_tombol(id, &data);
                         match gerbang.kirim(&konteks.kanal, &kartu) {
                             Ok(id_pesan) => {
-                                simpanan.isi_pesan_panel(id, &id_pesan)?;
+                                if let Err(galat) = simpanan.isi_pesan_panel(id, &id_pesan) {
+                                    let _ = simpanan.hapus_panel(id);
+                                    return Err(galat);
+                                }
                                 return Ok(Hasil::Terkirim { id_pesan, kartu });
                             }
                             Err(galat) => {
@@ -179,6 +182,12 @@ pub fn tangani_tombol(
     if interaksi.pengguna != panel.pelapor && !interaksi.moderator {
         return Ok(HasilTombol::Ditolak {
             kartu: kartu_gagal("Hanya pelapor atau moderator"),
+        });
+    }
+
+    if !simpanan.klaim_panel(id)? {
+        return Ok(HasilTombol::Ditolak {
+            kartu: kartu_gagal("Tombol sudah tidak aktif"),
         });
     }
 
@@ -243,13 +252,22 @@ fn nonaktifkan(
     simpanan: &Simpanan,
 ) -> Result<usize, GalatGerbang> {
     let mut jumlah = 0;
+    let mut galat_pertama = None;
     for panel in panel {
-        let kartu = kartu_hasil(&panel, "Tombol sudah tidak aktif");
-        gerbang.ubah_pesan(&panel.kanal, &panel.pesan, &kartu)?;
         simpanan.tandai_status(panel.id, STATUS_KEDALUWARSA)?;
+        let kartu = kartu_hasil(&panel, "Tombol sudah tidak aktif");
+        if let Err(galat) = gerbang.ubah_pesan(&panel.kanal, &panel.pesan, &kartu) {
+            if galat_pertama.is_none() {
+                galat_pertama = Some(galat);
+            }
+            continue;
+        }
         jumlah += 1;
     }
-    Ok(jumlah)
+    match galat_pertama {
+        Some(galat) => Err(galat),
+        None => Ok(jumlah),
+    }
 }
 
 fn parse_custom_id(custom_id: &str) -> Option<(i64, &str)> {

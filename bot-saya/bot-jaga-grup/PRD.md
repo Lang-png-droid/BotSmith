@@ -2,7 +2,7 @@
 
 ## Ringkasan
 
-Bot contoh BotSmith v0.2. Memakai balok Perintah Dasar dan Jaga Grup. Data panel disimpan di `bot-saya/bot-jaga-grup/data.sqlite`.
+Bot contoh BotSmith v0.3. Memakai balok Perintah Dasar dan Jaga Grup. Data panel disimpan di `bot-saya/bot-jaga-grup/data.sqlite`.
 
 ## Koneksi Discord
 

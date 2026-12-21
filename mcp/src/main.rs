@@ -1,4 +1,4 @@
-//! Satu server MCP stdio untuk BotSmith v0.2: rakit, satpam, uji, jaga_env.
+//! Satu server MCP stdio untuk BotSmith v0.3: rakit, satpam, uji, jaga_env.
 
 use std::collections::BTreeSet;
 use std::fs;
