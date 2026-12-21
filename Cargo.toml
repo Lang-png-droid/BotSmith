@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = [
+    "mesin-rust/inti",
+    "mesin-rust/balok-dasar",
+    "mesin-rust/discord-tiruan",
+    "mcp",
+    "bot-saya/bot-pertama",
+]
+
+[profile.release]
+opt-level = "z"
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true

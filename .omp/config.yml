@@ -1,0 +1,22 @@
+tools:
+  approvalMode: write
+  approval:
+    eval: deny
+
+toolInterceptor:
+  enabled: true
+  rules:
+    - tools: ["read", "grep", "glob", "bash", "eval", "write", "edit"]
+      pattern: "\\.env(?!\\.example($|[\\s\"']))($|[.\\s\"'])"
+      message: "Dilarang membaca, mencari, atau menulis .env. Gunakan .env.example."
+
+    - tools: ["write", "edit", "bash", "eval"]
+      pattern: "status\\s*:\\s*[\"']?disetujui[\"']?"
+      message: "Status persetujuan hanya boleh ditulis pemilik proyek, bukan agen."
+
+bash:
+  patterns:
+    - match: "cargo audit*"
+      approval: allow
+    - match: "cargo test*"
+      approval: allow

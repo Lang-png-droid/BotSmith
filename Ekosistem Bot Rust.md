@@ -1,0 +1,426 @@
+# Ekosistem Bot Rust — Spesifikasi Kanonik BotSmith v0.1
+
+Dokumen ini adalah spesifikasi kanonik **BotSmith v0.1**. Sumber keputusan: transkrip grill di `arsip/transkrip-grill-botsmith.md` (arsip, bukan aturan) dan rencana audit yang disetujui. Bila ada perbedaan, dokumen ini yang berlaku.
+
+---
+
+## Visi & Pengguna Sasaran
+
+**BotSmith adalah bengkel untuk developer lepas yang membangun bot Discord dengan Rust.**
+
+### Alasan Rust
+
+Kontrol memori dan CPU, cepat, dan biner ringan. Rust dipilih karena hasilnya terasa saat bot berjalan.
+
+### Masalah yang diatasi
+
+1. Rust sulit dipelajari; kurva belajarnya tajam.
+2. Ekosistem dependensi, tool, MCP, dan skill untuk bot Discord Rust belum tersebar luas.
+
+### Isi bengkel
+
+1. Aturan AI (`AGENTS.md`, `.omp/skills/`).
+2. Satu aplikasi MCP dengan 4 tool (`rakit`, `satpam`, `uji`, `jaga_env`).
+3. Skills omp sebagai buku aturan AI.
+4. Kerangka Rust (`mesin-rust/inti/`, `balok-*`, `discord-tiruan/`).
+5. Rangka awal per kategori bot di `bot-saya/`.
+
+### Batas aktif
+
+- v0.1 baru menyediakan rangka awal **Perintah Dasar**: `bot-saya/bot-pertama/` dengan balok `dasar`.
+- **Jaga Grup** (v0.2) dan **Musik** (v1.0) ada di Roadmap, bukan target aktif.
+- Kategori bot lain tidak dibangun sebelum ditetapkan sebagai versi aktif baru.
+
+---
+
+## Status & Versi Aktif
+
+**Versi aktif: BotSmith v0.1.** Hanya v0.1 yang boleh dikerjakan. v0.2 dan v1.0 ada di bagian Roadmap dan bukan target aktif.
+
+### Tabel versi (satu-satunya definisi versi)
+
+| Versi | Yang Dibikin | Target Utama |
+| :---- | :---- | :---- |
+| **v0.1** | Gudang `target-bersama/`, `mesin-rust/inti/`, `mesin-rust/balok-dasar/`, `mesin-rust/discord-tiruan/`, satu MCP dengan 4 tool, `.env` dua lapis, kartu emoji biasa, dokumen `PRD.md`/`DESIGN.md`/`AGENTS.md`, skills, cetakan dokumen, satu `bot-saya/bot-pertama/` | Membuktikan alur rencana → rakit → satpam → uji tiruan berjalan dan folder bot tetap kecil |
+| **v0.2** | Tambah `mesin-rust/balok-jaga-grup/`, data `SQLite` (`data.sqlite`), tombol interaktif yang mati saat bot nyala ulang | Membuktikan bot bisa menyimpan data dan mengatur tombol dengan aman |
+| **v1.0** | Tambah `mesin-rust/balok-musik/`, cek alat suara luar saat nyala, tes file lagu mini (< 50 KB), ikon dan gambar buatan sendiri berukuran kecil | Ekosistem lengkap untuk 3 kategori utama |
+
+### Cakupan v0.1 — yang MASUK
+
+1. `target-bersama/` sebagai satu-satunya gudang rakitan, diarahkan lewat `.cargo/config.toml`.
+2. `mesin-rust/inti/` — kerangka bot, `Kartu`, `KodeError`, validator kartu, `trait GerbangDiscord`.
+3. `mesin-rust/balok-dasar/` — balok pertama: perintah `ping` dan `bantuan`.
+4. `mesin-rust/discord-tiruan/` — implementasi tiruan `GerbangDiscord` untuk uji tanpa internet.
+5. `mcp/` — satu aplikasi MCP (`botsmith-mcp`) dengan 4 tool: `rakit`, `satpam`, `uji`, `jaga_env`.
+6. Kebijakan `.env` dua lapis: `.gitignore` + guard omp + `satpam`.
+7. Kartu emoji biasa (tanpa ikon/gambar buatan sendiri).
+8. Dokumen `PRD.md`, `DESIGN.md`, `AGENTS.md` dan cetakan dokumen.
+9. Skills omp di `.omp/skills/`: `rencana`, `izin-aman`, `desain-embed`, `racik-rust`.
+10. Satu bot contoh: `bot-saya/bot-pertama/`.
+
+### Cakupan v0.1 — yang TIDAK MASUK (dilarang dibangun di v0.1)
+
+- `mesin-rust/balok-jaga-grup/`
+- `mesin-rust/balok-musik/`
+- `SQLite` / `data.sqlite`
+- Tombol interaktif
+- Ikon dan gambar buatan sendiri
+- Pasang-lepas balok saat runtime (balok dipilih lewat feature saat dirakit)
+- Target Linux atau ponsel
+
+### Toolchain
+
+- Rust/Cargo **1.97.0**, target Windows saja untuk v0.1. Jangan klaim dukungan Linux/HP.
+- Workspace root `Cargo.toml`:
+
+```toml
+[workspace]
+members = [
+  "mesin-rust/inti",
+  "mesin-rust/balok-dasar",
+  "mesin-rust/discord-tiruan",
+  "mcp",
+  "bot-saya/bot-pertama",
+]
+resolver = "2"
+
+[profile.release]
+opt-level = "z"
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true
+```
+
+- `.cargo/config.toml` (root):
+
+```toml
+[build]
+target-dir = "target-bersama"
+```
+
+Cargo membaca config dari cwd dan parent; path relatif dihitung dari parent direktori `.cargo`, yaitu root proyek. Berlaku walau `cargo` dipanggil dari `bot-saya/bot-pertama/`.
+
+- Dependensi v0.1:
+  - `serenity = { version = "0.12.5", default-features = false, features = ["builder", "cache", "client", "gateway", "http", "model", "native_tls_backend", "utils"] }` — **penyimpangan dari daftar fitur rencana yang disetujui, atas dasar kebutuhan (approved-by-necessity)**: `rustls_backend` diganti `native_tls_backend` karena tidak ada patch semver-kompatibel untuk `rustls`/`rustls-webpki` dan gerbang keamanan pemilik mensyaratkan `cargo audit` lulus. Versi `0.12.5` dan `default-features = false` tidak berubah; fitur lain tidak berubah.
+  - `tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal"] }`
+  - `rmcp = { version = "3.16.0", default-features = false, features = ["server", "macros", "transport-io"] }`
+  - `dotenvy = "0.15"` — hanya untuk memuat `.env` ke child process di `uji(asli)` melalui `dotenvy::from_path_iter`.
+  - Crate `mcp/` (`botsmith-mcp`) juga mendeklarasikan `serde`, `serde_json`, dan `sha2` untuk skema JSON tool MCP dan keluaran `sha256`; ketiganya disetujui untuk v0.1.
+- `cargo update` setelah perbaikan TLS menghapus `tokio-rustls`, `rustls` 0.22.4, `rustls-webpki` 0.102.8, dan `webpki-roots`; menambahkan `native-tls`, `tokio-native-tls` 0.3.1, dan `vcpkg`.
+- `songbird = "0.6.1"` dan `rusqlite` hanya untuk roadmap (v1.0 / v0.2), bukan dependensi v0.1.
+- Prasyarat `satpam`: `cargo install cargo-audit --locked`. `satpam` menjalankan `cargo audit --deny warnings` dan memblokir bila gagal atau tool belum ada (kode `E-AUDIT-TOOL`).
+
+### Ukuran biner (terukur)
+
+- Hasil ukur rilis v0.1 lewat MCP `rakit` (`--no-default-features --features dasar`, setelah `PLAN.md` disetujui): `target-bersama/release/bot-pertama.exe` = **3877376 byte** (sekitar 3.7 MB), sha256 `c31e7287823ee71bb31b27315036f4e0e794ae248128e3c7ae72c3ea1e2726d2`.
+- Hipotesis **5–12 MB TIDAK terpenuhi**: biner terukur jauh lebih kecil. Angka 5–12 MB tetap dicatat hanya sebagai target/hipotesis yang tidak tercapai, bukan fakta.
+- Klaim ukuran folder proyek **"50 MB"** belum terverifikasi. Jangan jadikan angka acuan.
+- Satu-satunya angka ukuran yang sah adalah hasil ukur artefak di `target-bersama/release/`.
+
+---
+
+## Keputusan Terkunci
+
+1. **Bentuk ekosistem:** kotak perkakas AI (skills + MCP) + kerangka mesin Rust (cetakan inti + balok fitur).
+2. **Cara pasang balok:** saklar saat dirakit (Cargo feature). Balok yang tidak dipilih tidak ikut masuk binary. Tidak ada pasang-lepas saat runtime.
+3. **Gudang rakitan:** semua hasil rakitan ke `target-bersama/`; folder bot tetap kecil.
+4. **Tahap rencana:** AI wajib menulis `PRD.md`, `PLAN.md`, `DESIGN.md` lalu berhenti menunggu persetujuan pemilik. Status persetujuan ada di front matter `PLAN.md`.
+5. **Tahap uji:** `discord-tiruan` dulu (offline), baru server Discord asli.
+6. **Satpam galak:** blokir otomatis. AI tidak pernah melihat token. Rakitan berhenti bila ada token bocor, izin berlebih, atau audit paket gagal.
+7. **Kunci `.env` dua lapis:** `.env` + `.gitignore` + guard omp + `satpam`. Lihat bagian Keamanan.
+8. **Desain kartu:** satu cetakan baku dari `mesin-rust/inti/`; tiap bot hanya ganti warna tema. Warna tanda (berhasil/hati-hati/gagal) dikunci tetap.
+9. **Teks panjang:** dipotong rapi dengan `...`; detail error diumpetkan, kartu hanya menampilkan kode pendek.
+10. **Ikon/gambar:** v0.1 hanya emoji biasa. Ikon/gambar sendiri masuk v1.0.
+11. **Bentuk MCP:** satu aplikasi MCP dengan 4 tool.
+12. **Lingkungan kerja:** Windows dulu untuk v0.1.
+13. **Nama:** **BotSmith**.
+14. **Versi aktif:** v0.1 saja. v0.2 dan v1.0 adalah roadmap.
+15. **Pemisahan tugas:** Skills = buku aturan untuk AI. MCP = tangan pelaksana (rakit, uji, satpam, jaga `.env`).
+
+---
+
+## Peta Folder
+
+```text
+botsmith/
+├── .cargo/
+│   └── config.toml              # target-dir = "target-bersama"
+├── .omp/
+│   ├── config.yml               # guard agen: approval + toolInterceptor
+│   ├── mcp.json                 # pendaftaran server MCP botsmith
+│   └── skills/
+│       ├── rencana/SKILL.md
+│       ├── izin-aman/SKILL.md
+│       ├── desain-embed/SKILL.md
+│       └── racik-rust/SKILL.md
+├── target-bersama/              # gudang rakitan bersama (di-ignore git)
+├── mesin-rust/
+│   ├── inti/                    # Kartu, KodeError, validator, trait GerbangDiscord
+│   ├── balok-dasar/             # perintah ping, bantuan
+│   └── discord-tiruan/          # GerbangDiscord tiruan + tes
+├── mcp/                         # crate botsmith-mcp (4 tool)
+├── bot-saya/
+│   └── bot-pertama/
+│       ├── Cargo.toml           # [features] default = [] ; dasar = ["dep:botsmith-dasar"]
+│       ├── .env                 # token asli (diblokir dari agen)
+│       ├── .env.example         # DISCORD_TOKEN= (boleh dibaca agen)
+│       ├── .gitignore
+│       ├── PLAN.md
+│       ├── PRD.md
+│       └── DESIGN.md
+├── AGENTS.md                    # aturan agen untuk repo ini
+├── .gitignore                   # root ignore
+└── Ekosistem Bot Rust.md        # spesifikasi kanonik (dokumen ini)
+```
+
+Catatan:
+- Tidak ada `cetakan-dokumen/` terpisah; templat ada di `bot-saya/bot-pertama/` (`PLAN.md`, `PRD.md`, `DESIGN.md`). `AGENTS.md` hanya satu di root, bukan per bot.
+- Tidak ada folder terpisah untuk tool rakit, penguji, satpam, atau penjaga env; keempatnya adalah tool di dalam satu crate `botsmith-mcp`.
+- `arsip/transkrip-grill-botsmith.md` adalah arsip transkrip asli; bukan aturan.
+- Tidak ada `skills/` di root; skill omp ada di `.omp/skills/<nama>/SKILL.md`.
+- `GerbangDiscord::hapus_pesan` ada sebagai no-op di `bot-pertama` v0.1 untuk persiapan v0.2; Perintah Dasar tetap tidak punya izin menghapus pesan.
+
+---
+
+## Alur Work
+
+Alur berpintu. Jangan melompati pintu.
+
+1. **Rencana.** Salin templat ke `bot-saya/<bot>/`. Isi `PRD.md`, `PLAN.md`, `DESIGN.md`. `PLAN.md` mulai dengan `status: draf`, `approved_by: ""`, `approved_at: ""`. **Berhenti dan tunggu pemilik.**
+2. **Persetujuan (pemilik saja).** Pemilik mengubah nilai `status` di front matter `PLAN.md` menjadi `disetujui`, mengisi `approved_by` dan `approved_at`. Agen dilarang menetapkan nilai `status` menjadi `disetujui`.
+3. **Rakit.** Agen memanggil MCP `rakit({bot, balok})`. `rakit` menolak bila `status` PLAN bukan `disetujui` atau `approved_by` kosong. Build memakai `--no-default-features --features dasar`. Artefak ke `target-bersama/release/`.
+4. **Satpam.** Agen memanggil `satpam({bot})`. Wajib lulus sebelum `uji`. Bila gagal, berhenti dan laporkan `kode_temuan` saja.
+5. **Uji tiruan.** Agen memanggil `uji({bot, mode: "tiruan"})`. Wajib lulus.
+6. **Uji asli.** Hanya setelah `satpam` dan `uji(tiruan)` lulus: `uji({bot, mode: "asli"})`. `.env` dimuat via `dotenvy::from_path_iter` langsung ke child process saja.
+
+State machine persetujuan disimpan di `bot-saya/<bot>/.botsmith-status.json`:
+
+```text
+draf → disetujui → satpam_lulus → tiruan_lulus → asli_diizinkan
+```
+
+File menyimpan hash `PLAN.md`. Perubahan `PLAN.md` membatalkan semua status lulus (kembali ke `draf`).
+
+---
+
+## Keamanan
+
+### Kebijakan token
+
+1. Token hanya disimpan di `bot-saya/<bot>/.env`. Tidak ada lokasi lain.
+2. Agen hanya boleh membaca dan membuat `.env.example` berisi `DISCORD_TOKEN=` tanpa nilai.
+3. Agen dilarang membuka, membaca, menyalin, mencetak, atau mengubah `.env`, `.env.local`, `.env.backup`, `.env.*`, atau file rahasia lain.
+4. Root `.gitignore` wajib memuat:
+
+```gitignore
+.env
+.env.*
+!.env.example
+target/
+target-bersama/
+bot-saya/**/target/
+logs/
+```
+
+   Root `.gitignore` adalah otoritatif dan memuat 7 pola di atas. `bot-saya/bot-pertama/.gitignore` hanya berisi `.env` dan `target/`.
+
+5. Token, sandi, dan kunci rahasia dilarang ditulis ke kode, tes, log, atau balasan obrolan.
+
+### Batas penegakan (wajib dipahami)
+
+1. Aturan approval dan `toolInterceptor` omp adalah **kebijakan agen, BUKAN sandbox OS**. Jangan menjanjikan jaminan tingkat OS.
+2. Aturan itu hanya mengikat agen omp yang memuat config proyek (`.omp/config.yml`), bukan manusia yang menjalankan perintah manual, bukan terminal biasa, bukan agen lain di luar omp.
+3. Jaminan tingkat OS butuh ACL/akun terpisah; itu di luar v0.1.
+4. **Jangan menjalankan omp dari dalam folder bot** (`bot-saya/<bot>/`) karena omp memuat `.env` terdekat untuk kredensial provider. Jalankan omp dari root proyek.
+5. `tools.restrictedFolders` hanya memaksa prompt, bukan hard block; `bash.patterns` tidak mengubah `eval`, sehingga `tools.approval.eval: deny` wajib.
+6. Config enforcement omp di `.omp/config.yml`: `toolInterceptor.enabled: true` dengan dua rule — (a) blokir akses pola `.env` (kecuali `.env.example`) di semua tool; (b) blokir penulisan status persetujuan `disetujui` oleh tool tulis/edit/bash/eval. Ditambah `tools.approval.eval: deny`.
+7. Pemeriksaan izin berlebih oleh `satpam`: di Unix memeriksa mode bits; di Windows std tidak dapat membaca ACL sehingga pemeriksaan izin adalah no-op. Jangan klaim penegakan ACL Windows.
+
+### Persetujuan `PLAN.md`
+
+- Front matter awal: `status: draf`, `approved_by: ""`, `approved_at: ""`.
+- Hanya pemilik proyek yang mengubah nilai `status` menjadi `disetujui`.
+- `approved_at` adalah metadata yang ditulis pemilik; v0.1 tidak mensyaratkan format tertentu.
+- `satpam` dan `rakit` menolak bila `status != disetujui` atau `approved_by` kosong.
+
+### Batas izin per balok
+
+| Balok | Izin maksimal | Izin dilarang |
+| :---- | :---- | :---- |
+| **Perintah Dasar** (v0.1) | Membaca perintah dan membalas pesan | Menghapus pesan, mengeluarkan anggota, mengubah aturan server |
+| **Jaga Grup** (v0.2, roadmap) | Menghapus pesan pelanggar, memberi peringatan, mengeluarkan/memblokir anggota | Menghapus saluran utama, mengatur peran pemilik, mengubah pengaturan inti server |
+| **Musik** (v1.0, roadmap) | Masuk ruang suara dan memutar audio | Mengelola pesan, mengatur anggota, mengubah pengaturan server |
+
+`GerbangDiscord::hapus_pesan` ada sebagai no-op di `bot-pertama` v0.1 untuk persiapan v0.2; Perintah Dasar tetap tidak punya izin menghapus pesan.
+
+### Daftar blokir otomatis `satpam`
+
+- Token bocor: pola token/sandi/kunci rahasia di kode, teks, atau catatan.
+- `.gitignore`: root `.gitignore` wajib ada dan memuat 7 pola wajib (`.env`, `.env.*`, `!.env.example`, `target/`, `target-bersama/`, `bot-saya/**/target/`, `logs/`). Tiap pola yang hilang dilaporkan sebagai `E-GITIGNORE:<pola>`.
+- File `.env.*` selain `.env.example` (mis. `.env.backup`) di folder bot: diblokir dengan `E-ENV-GANDA`; isi file tidak pernah dibaca.
+- Izin berlebih melebihi batas tabel: `satpam` memindai file `.rs` di `bot-saya/<bot>/src/` dan `Cargo.toml` bot untuk identifier izin terlarang (`ADMINISTRATOR`, `KICK_MEMBERS`, `BAN_MEMBERS`, `MANAGE_MESSAGES`, `MANAGE_GUILD`, `MANAGE_ROLES`, `MENTION_EVERYONE`, `Administrator`, `KickMembers`, `BanMembers`, `ManageMessages`, `ManageGuild`, `ManageRoles`, `MentionEveryone`); bila ditemukan dilaporkan `E-IZIN-BALOK`. No-op `hapus_pesan` tidak memicu.
+- Status persetujuan `PLAN.md` bukan `disetujui` / `approved_by` kosong.
+- `cargo audit --deny warnings` gagal atau `cargo-audit` tidak terpasang (`E-AUDIT-TOOL`).
+- `satpam` tidak pernah mengembalikan isi file sensitif.
+- `kode_temuan` (mis. `E-AUDIT-TOOL`) adalah kode temuan MCP, namespace terpisah dari kode error kartu `KodeError` (`E-NNNN`, `KODE_ERROR_MAKS` = 8). Panjang kode temuan MCP tidak dibatasi `KODE_ERROR_MAKS`.
+
+### Log error
+
+- Detail mentah error ditulis ke `%LOCALAPPDATA%/BotSmith/logs/<bot>.log` setelah token/password di-redaksi.
+- Detail mentah tidak pernah masuk embed atau balasan MCP.
+
+---
+
+## Desain Kartu
+
+Semua balok memakai satu cetakan kartu dari `mesin-rust/inti/`. Angka di bawah wajib sama dengan konstanta di `mesin-rust/inti/src/kartu.rs`.
+
+### Konstanta batas (karakter)
+
+| Konstanta | Nilai |
+| :---- | :---- |
+| `JUDUL_MAKS` | 80 |
+| `ISI_MAKS` | 1000 |
+| `NAMA_KOLOM_MAKS` | 40 |
+| `NILAI_KOLOM_MAKS` | 300 |
+| `KOLOM_MAKS` | 10 |
+| `KAKI_MAKS` | 80 |
+| `TOTAL_MAKS` | 1800 |
+| `KODE_ERROR_MAKS` | 8 |
+
+- Perhitungan memakai `chars()`, bukan byte.
+- Pemotongan menyisakan 3 karakter untuk `...`.
+
+### Batas hard Discord (validator juga menegakkan)
+
+- title 256
+- description 4096
+- field name 256
+- field value 1024
+- footer 2048
+- 25 field
+- total 6000
+
+### Warna
+
+| Makna | Hex |
+| :---- | :---- |
+| Tema bot | `#5865F2` |
+| Berhasil (sukses) | `#57F287` |
+| Hati-hati (peringatan) | `#FEE75C` |
+| Gagal (error) | `#ED4245` |
+
+Warna tema `#5865F2` dikunci tetap untuk semua bot di v0.1 (bukan konfigurasi per bot); warna tanda juga dikunci tetap di semua bot.
+
+### Format kartu error
+
+- Baris kode: `Kode: E-0001` (kode maksimal `KODE_ERROR_MAKS` = 8 karakter, format `E-NNNN`).
+- Pesan: maksimal 80 karakter.
+- Detail mentah ditulis ke `%LOCALAPPDATA%/BotSmith/logs/<bot>.log` setelah token/password di-redaksi; tidak pernah masuk embed atau balasan MCP.
+- Kode error kartu (`KodeError`, format `E-NNNN`, panjang maksimal `KODE_ERROR_MAKS` = 8) adalah namespace terpisah dari kode temuan MCP `satpam` (mis. `E-AUDIT-TOOL`); panjang kode temuan MCP tidak dibatasi `KODE_ERROR_MAKS`.
+
+### Bentuk kartu
+
+1. Satu susunan baku: garis warna, judul, isi, kolom baris, catatan bawah (footer).
+2. v0.1 memakai emoji biasa sebagai opsional (boleh dipakai, bukan wajib); tanpa ikon/gambar buatan sendiri.
+3. Tidak ada tombol interaktif di v0.1.
+
+### Pemeriksaan wajib di `discord-tiruan`
+
+- Tidak ada teks kartu melewati batas.
+- Tidak ada potongan error mentah atau rahasia di kartu.
+- Warna tanda sesuai status (berhasil/hati-hati/gagal).
+
+---
+
+## Kontrak MCP
+
+Satu aplikasi MCP Rust stdio, crate `botsmith-mcp` di `mcp/`. Empat tool dengan kontrak tetap:
+
+### 1. `rakit`
+
+```text
+rakit({ bot, balok }) -> { status, exe_path, size_bytes, sha256 }
+```
+
+- v0.1 hanya menerima `balok = ["dasar"]` tepat. Daftar kosong atau balok lain ditolak.
+- Menolak bila `status` PLAN bukan `disetujui` atau `approved_by` kosong.
+- Build: `--no-default-features --features dasar`.
+- Artefak ke `target-bersama/release/`.
+
+### 2. `satpam`
+
+```text
+satpam({ bot }) -> { status, kode_temuan: string[] }
+```
+
+- Memeriksa: pola token di kode/teks, 7 pola wajib root `.gitignore` (`E-GITIGNORE:<pola>`), file `.env.*` selain `.env.example` di folder bot (`E-ENV-GANDA`), izin balok terlarang di `.rs` `bot-saya/<bot>/src/` dan `Cargo.toml` bot (`E-IZIN-BALOK`), status persetujuan PLAN, `cargo audit --deny warnings`.
+- Tidak pernah mengembalikan isi file sensitif.
+- Blokir bila `cargo-audit` tidak terpasang (`E-AUDIT-TOOL`).
+- `kode_temuan` (mis. `E-AUDIT-TOOL`) adalah kode temuan MCP, namespace terpisah dari `KodeError` kartu (`E-NNNN`, `KODE_ERROR_MAKS` = 8).
+
+### 3. `uji`
+
+```text
+uji({ bot, mode }) -> { status, mode, ringkasan }
+```
+
+- `mode` = `tiruan` | `asli`.
+- `asli` hanya diizinkan setelah `satpam` lulus dan `uji(tiruan)` lulus.
+- `uji(asli)` memuat `.env` via `dotenvy::from_path_iter` langsung ke child process saja (nilai tidak pernah dicetak atau dikembalikan).
+- `uji(asli)` menjalankan exe dengan stdout dan stderr piped, lalu menunggu baris stdout yang setelah trim sama dengan `BOTSMITH_SIAP` (penanda siap dari bot setelah Discord Ready) dengan timeout 60 detik. Bila penanda terlihat: child di-kill + wait, hasil `status: "lulus"`. Bila child keluar sebelum penanda atau timeout: child di-kill + wait, stderr dipetakan ke kode pendek yang aman (`E-TOKEN-KOSONG`, `E-KLIEN`, `E-GATEWAY`, atau `E-PENANDA`; `E-PROSES` bila spawn gagal) dan teks mentah stderr tidak pernah dikembalikan. Lulus hanya bila penanda terlihat.
+
+### 4. `jaga_env`
+
+```text
+jaga_env({ bot }) -> { ada_env, ada_example, kunci: ["DISCORD_TOKEN"], ukuran_env }
+```
+
+- Tidak pernah mengembalikan nilai env.
+- `kunci` berisi nama kunci saja.
+- Read-only dan boleh dipanggil kapan saja tanpa menunggu tahap lain.
+
+### State machine
+
+Disimpan di `bot-saya/<bot>/.botsmith-status.json` dengan skema kanonik:
+
+```json
+{ "tahap": "<string>", "hash_plan": "<sha256 hex>" }
+```
+
+Urutan `tahap`: `draf → disetujui → satpam_lulus → tiruan_lulus → asli_diizinkan`.
+
+Perubahan `hash_plan` (hash `PLAN.md`) membatalkan semua tahap lulus (kembali ke `draf`).
+
+---
+
+## Rencana Uji
+
+1. **Unit test (`botsmith-uji`):** batas kartu (setiap konstanta), perhitungan `chars()` + cadangan 3 untuk `...`, unicode (emoji/aksara multi-byte), redaksi error (token/password hilang dari log), feature gating (balok non-aktif tidak ada di binary).
+2. **Uji tiruan (`discord-tiruan`):** implementasi `GerbangDiscord` tiruan menyimpan pemanggilan untuk assertion; fokus pada embed dan error; warna sesuai status; tidak ada detail error mentah.
+3. **Uji asli:** hanya setelah `satpam` dan `uji(tiruan)` lulus; `.env` dimuat `dotenvy` ke child process.
+4. **Audit dependensi:** `cargo audit --deny warnings` (via `satpam`).
+
+---
+
+## Kriteria Selesai v0.1
+
+1. Tidak ada referensi aktif ke definisi versi lama, loker rahasia Windows, layanan brankas MCP, cakupan versi lama, SQLite, musik, tombol, atau ikon kustom di spesifikasi v0.1.
+2. `cargo build -p bot-pertama --release --no-default-features --features dasar` sukses; artefak ada di `target-bersama/release/bot-pertama.exe`; tidak ada `bot-saya/bot-pertama/target/`. Terukur: `cargo build --workspace` sukses dan artefak ada.
+3. Ukuran biner diukur dan dicatat lewat `rakit` MCP: **3877376 byte** (sekitar 3.7 MB), sha256 `c31e7287823ee71bb31b27315036f4e0e794ae248128e3c7ae72c3ea1e2726d2`; hipotesis 5–12 MB tidak terpenuhi (biner jauh lebih kecil).
+4. `cargo test -p botsmith-uji` lulus untuk batas kartu, unicode, error redaction, dan feature gating. Terukur: 12 passed, 0 failed.
+5. `cargo audit --deny warnings` lulus — **TERPENUHI**: exit 0, 1667 advisori dimuat, **213 crate dependensi** dipindai, 0 advisori. Tujuh temuan `rustls`/`rustls-webpki` sebelumnya hilang setelah perbaikan TLS di atas.
+6. `jaga_env` tidak pernah mengembalikan nilai token; percobaan agen membaca `.env` diblokir oleh interceptor.
+7. `uji(asli)` menolak sebelum `satpam`; `uji(tiruan)` lulus. `uji(asli)` dijalankan lewat MCP setelah `satpam` dan `uji(tiruan)` lulus: penanda `BOTSMITH_SIAP` terlihat (~2.4 dtk), status `lulus`, tahap `asli_diizinkan`. Percobaan sebelumnya sempat gagal `E-GATEWAY` sebelum token diganti.
+
+Status verifikasi terukur saat ini: `rakit` MCP berhasil (artefak `target-bersama/release/bot-pertama.exe` **3877376 byte** (sekitar 3.7 MB), sha256 `c31e7287823ee71bb31b27315036f4e0e794ae248128e3c7ae72c3ea1e2726d2`); `satpam` lulus (`kode_temuan: []`, `cargo audit --deny warnings` exit 0: 1667 advisori dimuat, 213 crate dependensi dipindai, 0 advisori); `uji(tiruan)` lulus dengan 12 passed, 0 failed; `uji(asli)` lulus (`bot-pertama siap: penanda terlihat`), tahap akhir `asli_diizinkan`; `cargo build --workspace` sukses; smoke test stdio MCP mendaftarkan 4 tool. Semua kriteria v0.1 terpenuhi kecuali hipotesis ukuran 5–12 MB yang tetap tidak tercapai.
+
+---
+
+## Roadmap
+
+- **v0.2:** `mesin-rust/balok-jaga-grup/`, penyimpanan `SQLite` (`data.sqlite`), tombol interaktif yang otomatis nonaktif saat waktu habis atau bot nyala ulang.
+- **v1.0:** `mesin-rust/balok-musik/`, cek alat suara luar saat nyala, tes file lagu mini (< 50 KB), ikon dan gambar buatan sendiri berukuran kecil dengan cadangan emoji.
+
+Roadmap bukan izin untuk membangun fitur tersebut di v0.1.

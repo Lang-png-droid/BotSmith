@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "botsmith": {
+      "command": "cargo",
+      "args": ["run", "-q", "-p", "botsmith-mcp", "--release"],
+      "cwd": "."
+    }
+  }
+}

@@ -1,0 +1,7 @@
+.env
+.env.*
+!.env.example
+target/
+target-bersama/
+bot-saya/**/target/
+logs/

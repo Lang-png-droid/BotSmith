@@ -1,0 +1,12 @@
+[package]
+name = "botsmith-uji"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "botsmith_uji"
+path = "src/lib.rs"
+
+[dependencies]
+botsmith-inti = { path = "../inti" }
+botsmith-dasar = { path = "../balok-dasar" }

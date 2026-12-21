@@ -1,0 +1,14 @@
+[package]
+name = "bot-pertama"
+version = "0.1.0"
+edition = "2021"
+
+[features]
+default = []
+dasar = ["dep:botsmith-dasar"]
+
+[dependencies]
+botsmith-inti = { path = "../../mesin-rust/inti" }
+botsmith-dasar = { path = "../../mesin-rust/balok-dasar", optional = true }
+serenity = { version = "0.12.5", default-features = false, features = ["builder", "cache", "client", "gateway", "http", "model", "native_tls_backend", "utils"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal"] }
