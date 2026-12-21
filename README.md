@@ -17,6 +17,7 @@ Versi aktif: **v0.1** (Windows). v0.2 dan v1.0 hanya roadmap.
 - `cargo-audit`: `cargo install cargo-audit --locked`.
 - `omp` untuk memakai skill dan MCP.
 - Jalankan `omp` dari root proyek, **jangan** dari `bot-saya/<bot>/`.
+- Server MCP dijalankan dari binary release (`target-bersama/release/botsmith-mcp.exe`), jadi build sekali dulu: `cargo build -p botsmith-mcp --release` sebelum memakai `.omp/mcp.json`.
 
 ## Alur membuat bot baru
 
@@ -89,6 +90,7 @@ Perintah bot contoh (awalan `!`, `/`, atau tanpa awalan):
 
 - Aturan approval dan `toolInterceptor` omp adalah **kebijakan agen, bukan sandbox OS**.
 - `satpam` memeriksa: pola token bocor, 7 pola wajib `.gitignore`, file rahasia kembar, izin balok terlarang di kode, status persetujuan `PLAN.md`, dan `cargo audit --deny warnings`.
+- `satpam` tidak memeriksa izin bot di server Discord (mis. Administrator); izin server adalah keputusan pemilik server.
 - Detail error mentah hanya ke `%LOCALAPPDATA%/BotSmith/logs/<bot>.log` setelah redaksi; tidak pernah masuk embed atau balasan MCP.
 
 ## Struktur folder
@@ -103,7 +105,7 @@ botsmith/
 │   └── discord-tiruan/         # GerbangDiscord tiruan + tes
 ├── mcp/                        # crate botsmith-mcp (4 tool)
 ├── bot-saya/bot-pertama/       # rangka awal contoh
-├── arsip/                      # transkrip grill (arsip, bukan aturan)
+├── arsip/                      # transkrip grill + arsip/kolaborasi (arsip, bukan aturan)
 ├── AGENTS.md
 ├── Ekosistem Bot Rust.md       # spesifikasi kanonik v0.1
 └── README.md
@@ -111,8 +113,12 @@ botsmith/
 
 ## Status verifikasi v0.1
 
-- `rakit` MCP: berhasil — `target-bersama/release/bot-pertama.exe` **3877376 byte**, sha256 `c31e7287823ee71bb31b27315036f4e0e794ae248128e3c7ae72c3ea1e2726d2`.
+- `rakit` MCP: berhasil — `target-bersama/release/bot-pertama.exe` **3877376 byte**, sha256 `ee1c01f5649d05281f1e10953e7eecc3607f99b4ed3c4ebb101431e974973eef`.
 - `satpam`: lulus (`kode_temuan: []`, `cargo audit --deny warnings` exit 0).
 - `uji(tiruan)`: lulus — 12 passed, 0 failed.
-- `uji(asli)`: lulus — penanda `BOTSMITH_SIAP` terlihat; tahap akhir `asli_diizinkan`.
+- `uji(asli)`: lulus — penanda `BOTSMITH_SIAP` dan `BOTSMITH_UJI_OK` terlihat; tahap akhir `asli_diizinkan`.
 - Uji manual: `ping` → Pong, `bantuan` → embed biru, terverifikasi di server tes.
+
+## Lisensi
+
+MIT — lihat `LICENSE`.

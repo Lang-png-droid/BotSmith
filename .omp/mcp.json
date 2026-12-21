@@ -1,8 +1,8 @@
 {
   "mcpServers": {
     "botsmith": {
-      "command": "cargo",
-      "args": ["run", "-q", "-p", "botsmith-mcp", "--release"],
+      "command": "target-bersama/release/botsmith-mcp.exe",
+      "args": [],
       "cwd": "."
     }
   }

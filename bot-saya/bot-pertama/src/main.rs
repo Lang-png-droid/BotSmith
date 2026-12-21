@@ -15,6 +15,7 @@ mod bot {
     use tokio::runtime::Handle;
 
     pub const PENANDA_SIAP: &str = "BOTSMITH_SIAP";
+    pub const PENANDA_UJI: &str = "BOTSMITH_UJI_OK";
 
     /// Implementasi `GerbangDiscord` di atas HTTP serenity.
     pub struct GerbangSerenity {
@@ -79,8 +80,13 @@ mod bot {
     #[serenity::async_trait]
     impl EventHandler for PenanganBot {
         async fn ready(&self, _ctx: Context, _data_about_bot: serenity::model::gateway::Ready) {
+            let kartu_ok = botsmith_dasar::kartu_ping().validasi().is_ok()
+                && botsmith_dasar::kartu_bantuan().validasi().is_ok();
             let mut keluaran = std::io::stdout();
             let _ = writeln!(keluaran, "{PENANDA_SIAP}");
+            if kartu_ok {
+                let _ = writeln!(keluaran, "{PENANDA_UJI}");
+            }
             let _ = keluaran.flush();
         }
 

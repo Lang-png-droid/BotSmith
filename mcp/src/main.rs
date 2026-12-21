@@ -25,6 +25,7 @@ const POLA_GITIGNORE: [&str; 7] = [
 ];
 
 const PENANDA_SIAP: &str = concat!("BOTSMITH", "_SIAP");
+const PENANDA_UJI: &str = concat!("BOTSMITH", "_UJI_OK");
 const BATAS_TUNGGU_ASLI: Duration = Duration::from_secs(60);
 
 const IZIN_TERLARANG: [&str; 14] = [
@@ -442,10 +443,17 @@ fn izin_terlarang_di_folder(folder: &Path) -> bool {
             && fs::read_to_string(&cargo).is_ok_and(|s| izin_terlarang_di_kode(&s, true)))
 }
 
-/// Baca baris sampai penanda siap muncul; gagal bila stream habis lebih dulu.
+/// Baca baris sampai kedua penanda (siap + uji kartu) muncul; gagal bila stream habis.
 fn tunggu_penanda<R: BufRead>(reader: R) -> Result<(), String> {
+    let (mut siap, mut uji) = (false, false);
     for baris in reader.lines().map_while(Result::ok) {
-        if baris.trim() == PENANDA_SIAP {
+        let baris = baris.trim();
+        if baris == PENANDA_SIAP {
+            siap = true;
+        } else if baris == PENANDA_UJI {
+            uji = true;
+        }
+        if siap && uji {
             return Ok(());
         }
     }
@@ -831,8 +839,13 @@ mod tests {
 
     #[test]
     fn penanda_siap_dan_izin_terlarang() {
-        let siap = format!("halo\n{}\n", PENANDA_SIAP);
+        let siap = format!("halo\n{}\n{}\n", PENANDA_SIAP, PENANDA_UJI);
         assert!(tunggu_penanda(std::io::Cursor::new(siap)).is_ok());
+        let hanya_siap = format!("halo\n{}\n", PENANDA_SIAP);
+        assert_eq!(
+            tunggu_penanda(std::io::Cursor::new(hanya_siap)),
+            Err("E-PENANDA".into())
+        );
         let tanpa_penanda = "halo\nbelum siap\n";
         assert_eq!(
             tunggu_penanda(std::io::Cursor::new(tanpa_penanda)),

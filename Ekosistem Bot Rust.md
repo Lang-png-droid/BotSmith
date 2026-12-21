@@ -113,7 +113,7 @@ Cargo membaca config dari cwd dan parent; path relatif dihitung dari parent dire
 
 ### Ukuran biner (terukur)
 
-- Hasil ukur rilis v0.1 lewat MCP `rakit` (`--no-default-features --features dasar`, setelah `PLAN.md` disetujui): `target-bersama/release/bot-pertama.exe` = **3877376 byte** (sekitar 3.7 MB), sha256 `c31e7287823ee71bb31b27315036f4e0e794ae248128e3c7ae72c3ea1e2726d2`.
+- Hasil ukur rilis v0.1 lewat MCP `rakit` (`--no-default-features --features dasar`, setelah `PLAN.md` disetujui): `target-bersama/release/bot-pertama.exe` = **3877376 byte** (sekitar 3.7 MB), sha256 `ee1c01f5649d05281f1e10953e7eecc3607f99b4ed3c4ebb101431e974973eef`.
 - Hipotesis **5–12 MB TIDAK terpenuhi**: biner terukur jauh lebih kecil. Angka 5–12 MB tetap dicatat hanya sebagai target/hipotesis yang tidak tercapai, bukan fakta.
 - Klaim ukuran folder proyek **"50 MB"** belum terverifikasi. Jangan jadikan angka acuan.
 - Satu-satunya angka ukuran yang sah adalah hasil ukur artefak di `target-bersama/release/`.
@@ -355,7 +355,8 @@ rakit({ bot, balok }) -> { status, exe_path, size_bytes, sha256 }
 satpam({ bot }) -> { status, kode_temuan: string[] }
 ```
 
-- Memeriksa: pola token di kode/teks, 7 pola wajib root `.gitignore` (`E-GITIGNORE:<pola>`), file `.env.*` selain `.env.example` di folder bot (`E-ENV-GANDA`), izin balok terlarang di `.rs` `bot-saya/<bot>/src/` dan `Cargo.toml` bot (`E-IZIN-BALOK`), status persetujuan PLAN, `cargo audit --deny warnings`.
+- Memeriksa: pola token di kode/teks, 7 pola wajib root `.gitignore` (`E-GITIGNORE:<pola>`), file `.env.*` selain `.env.example` di folder bot (`E-ENV-GANDA`), izin balok terlarang di `.rs` `bot-saya/<bot>/src/` dan `Cargo.toml` bot (`E-IZIN-BALOK`), izin file `.env` (Unix mode bits; Windows no-op), status persetujuan PLAN, `cargo audit --deny warnings`.
+- `satpam` tidak memeriksa izin bot di server Discord (mis. Administrator); itu keputusan pemilik server dan di luar jangkauan MCP.
 - Tidak pernah mengembalikan isi file sensitif.
 - Blokir bila `cargo-audit` tidak terpasang (`E-AUDIT-TOOL`).
 - `kode_temuan` (mis. `E-AUDIT-TOOL`) adalah kode temuan MCP, namespace terpisah dari `KodeError` kartu (`E-NNNN`, `KODE_ERROR_MAKS` = 8).
@@ -369,7 +370,7 @@ uji({ bot, mode }) -> { status, mode, ringkasan }
 - `mode` = `tiruan` | `asli`.
 - `asli` hanya diizinkan setelah `satpam` lulus dan `uji(tiruan)` lulus.
 - `uji(asli)` memuat `.env` via `dotenvy::from_path_iter` langsung ke child process saja (nilai tidak pernah dicetak atau dikembalikan).
-- `uji(asli)` menjalankan exe dengan stdout dan stderr piped, lalu menunggu baris stdout yang setelah trim sama dengan `BOTSMITH_SIAP` (penanda siap dari bot setelah Discord Ready) dengan timeout 60 detik. Bila penanda terlihat: child di-kill + wait, hasil `status: "lulus"`. Bila child keluar sebelum penanda atau timeout: child di-kill + wait, stderr dipetakan ke kode pendek yang aman (`E-TOKEN-KOSONG`, `E-KLIEN`, `E-GATEWAY`, atau `E-PENANDA`; `E-PROSES` bila spawn gagal) dan teks mentah stderr tidak pernah dikembalikan. Lulus hanya bila penanda terlihat.
+- `uji(asli)` menjalankan exe dengan stdout dan stderr piped, lalu menunggu dua baris stdout: `BOTSMITH_SIAP` (bot mencapai Discord Ready) dan `BOTSMITH_UJI_OK` (kartu `ping` dan `bantuan` lolos `validasi()`), dengan timeout 60 detik. Bila kedua penanda terlihat: child di-kill + wait, hasil `status: "lulus"`. Bila child keluar sebelum kedua penanda atau timeout: child di-kill + wait, stderr dipetakan ke kode pendek yang aman (`E-TOKEN-KOSONG`, `E-KLIEN`, `E-GATEWAY`, atau `E-PENANDA`; `E-PROSES` bila spawn gagal) dan teks mentah stderr tidak pernah dikembalikan. Lulus hanya bila kedua penanda terlihat.
 
 ### 4. `jaga_env`
 
@@ -408,13 +409,13 @@ Perubahan `hash_plan` (hash `PLAN.md`) membatalkan semua tahap lulus (kembali ke
 
 1. Tidak ada referensi aktif ke definisi versi lama, loker rahasia Windows, layanan brankas MCP, cakupan versi lama, SQLite, musik, tombol, atau ikon kustom di spesifikasi v0.1.
 2. `cargo build -p bot-pertama --release --no-default-features --features dasar` sukses; artefak ada di `target-bersama/release/bot-pertama.exe`; tidak ada `bot-saya/bot-pertama/target/`. Terukur: `cargo build --workspace` sukses dan artefak ada.
-3. Ukuran biner diukur dan dicatat lewat `rakit` MCP: **3877376 byte** (sekitar 3.7 MB), sha256 `c31e7287823ee71bb31b27315036f4e0e794ae248128e3c7ae72c3ea1e2726d2`; hipotesis 5–12 MB tidak terpenuhi (biner jauh lebih kecil).
+3. Ukuran biner diukur dan dicatat lewat `rakit` MCP: **3877376 byte** (sekitar 3.7 MB), sha256 `ee1c01f5649d05281f1e10953e7eecc3607f99b4ed3c4ebb101431e974973eef`; hipotesis 5–12 MB tidak terpenuhi (biner jauh lebih kecil).
 4. `cargo test -p botsmith-uji` lulus untuk batas kartu, unicode, error redaction, dan feature gating. Terukur: 12 passed, 0 failed.
 5. `cargo audit --deny warnings` lulus — **TERPENUHI**: exit 0, 1667 advisori dimuat, **213 crate dependensi** dipindai, 0 advisori. Tujuh temuan `rustls`/`rustls-webpki` sebelumnya hilang setelah perbaikan TLS di atas.
 6. `jaga_env` tidak pernah mengembalikan nilai token; percobaan agen membaca `.env` diblokir oleh interceptor.
 7. `uji(asli)` menolak sebelum `satpam`; `uji(tiruan)` lulus. `uji(asli)` dijalankan lewat MCP setelah `satpam` dan `uji(tiruan)` lulus: penanda `BOTSMITH_SIAP` terlihat (~2.4 dtk), status `lulus`, tahap `asli_diizinkan`. Percobaan sebelumnya sempat gagal `E-GATEWAY` sebelum token diganti.
 
-Status verifikasi terukur saat ini: `rakit` MCP berhasil (artefak `target-bersama/release/bot-pertama.exe` **3877376 byte** (sekitar 3.7 MB), sha256 `c31e7287823ee71bb31b27315036f4e0e794ae248128e3c7ae72c3ea1e2726d2`); `satpam` lulus (`kode_temuan: []`, `cargo audit --deny warnings` exit 0: 1667 advisori dimuat, 213 crate dependensi dipindai, 0 advisori); `uji(tiruan)` lulus dengan 12 passed, 0 failed; `uji(asli)` lulus (`bot-pertama siap: penanda terlihat`), tahap akhir `asli_diizinkan`; `cargo build --workspace` sukses; smoke test stdio MCP mendaftarkan 4 tool. Semua kriteria v0.1 terpenuhi kecuali hipotesis ukuran 5–12 MB yang tetap tidak tercapai.
+Status verifikasi terukur saat ini: `rakit` MCP berhasil (artefak `target-bersama/release/bot-pertama.exe` **3877376 byte** (sekitar 3.7 MB), sha256 `ee1c01f5649d05281f1e10953e7eecc3607f99b4ed3c4ebb101431e974973eef`); `satpam` lulus (`kode_temuan: []`, `cargo audit --deny warnings` exit 0: 1667 advisori dimuat, 213 crate dependensi dipindai, 0 advisori); `uji(tiruan)` lulus dengan 12 passed, 0 failed; `uji(asli)` lulus (`bot-pertama siap: penanda terlihat`), tahap akhir `asli_diizinkan`; `cargo build --workspace` sukses; smoke test stdio MCP mendaftarkan 4 tool. Semua kriteria v0.1 terpenuhi kecuali hipotesis ukuran 5–12 MB yang tetap tidak tercapai.
 
 ---
 
@@ -422,5 +423,12 @@ Status verifikasi terukur saat ini: `rakit` MCP berhasil (artefak `target-bersam
 
 - **v0.2:** `mesin-rust/balok-jaga-grup/`, penyimpanan `SQLite` (`data.sqlite`), tombol interaktif yang otomatis nonaktif saat waktu habis atau bot nyala ulang.
 - **v1.0:** `mesin-rust/balok-musik/`, cek alat suara luar saat nyala, tes file lagu mini (< 50 KB), ikon dan gambar buatan sendiri berukuran kecil dengan cadangan emoji.
+
+### Rencana v0.2 (belum aktif)
+
+- Tambah `mesin-rust/balok-jaga-grup/` (hapus pesan pelanggar, peringatan, tendang/blokir anggota; tanpa hapus saluran utama, atur peran pemilik, atau ubah pengaturan inti server).
+- Tambah penyimpanan `SQLite` (`data.sqlite`); dependensi `rusqlite` perlu persetujuan pemilik sebelum ditambahkan.
+- Tambah tombol interaktif yang otomatis mati saat waktu habis atau bot nyala ulang.
+- v0.2 belum boleh dibangun di v0.1; mulai hanya setelah rencana v0.2 disetujui pemilik.
 
 Roadmap bukan izin untuk membangun fitur tersebut di v0.1.

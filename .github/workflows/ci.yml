@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  uji:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pasang Rust 1.97.0
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.97.0
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+      - name: Uji tiruan
+        run: cargo test -p botsmith-uji
+      - name: Uji MCP
+        run: cargo test -p botsmith-mcp
+      - name: Cek bot-pertama
+        run: cargo check -p bot-pertama --no-default-features --features dasar
+      - name: Pasang cargo-audit
+        run: cargo install cargo-audit --locked
+      - name: Audit dependensi
+        run: cargo audit --deny warnings

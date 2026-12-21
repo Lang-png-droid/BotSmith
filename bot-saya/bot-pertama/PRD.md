@@ -8,7 +8,7 @@ Bot contoh BotSmith v0.1. Memakai balok Perintah Dasar saja dan terhubung ke Dis
 
 - `DISCORD_TOKEN` dibaca dari environment; bila kosong/tidak ada, bot mencetak pesan singkat dan keluar non-zero tanpa mencetak nilai token.
 - Intents minimal: `GUILD_MESSAGES | MESSAGE_CONTENT`. Di portal Discord Developer, aktifkan **Message Content Intent** (privileged intent) agar isi pesan perintah terbaca.
-- Setelah gateway mengirim `Ready`, bot mencetak `BOTSMITH_SIAP` ke stdout dan flush — penanda siap yang ditunggu `uji(mode: "asli")`.
+- Setelah gateway mengirim `Ready`, bot mencetak `BOTSMITH_SIAP` ke stdout dan flush, lalu `BOTSMITH_UJI_OK` bila kartu `ping` dan `bantuan` lolos `validasi()` — kedua penanda ditunggu `uji(mode: "asli")`.
 - Pesan dari bot lain/`author.bot` diabaikan.
 
 ## Perintah (v0.1)
