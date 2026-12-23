@@ -195,7 +195,7 @@ botsmith/
 - v0.4 MCP (`jaga_env`, `rakit`, `satpam`, `uji`) untuk `bot-jaga-grup`: `jaga_env` → `ada_env: true, ada_example: true, kunci: ["DISCORD_TOKEN"], ukuran_env: 87`. `rakit({ bot: "bot-jaga-grup", balok: ["dasar","jaga-grup"] })` → `status: "berhasil"`, `exe_path: C:\Project\BotSmith\target-bersama\release\bot-jaga-grup.exe`, `size_bytes: 5096960`, `sha256: 430e0dba3a190b7beba8e9f38f262fc70806c1f0909c38efc3bbb53d58f9f12d`.
 - v0.4 `satpam`: `bot-jaga-grup` dan `bot-pertama` keduanya `status: "lulus"`, `kode_temuan: []`.
 - v0.4 `uji({ bot: "bot-jaga-grup", mode: "tiruan" })`: `lulus`, `test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out`.
-- v0.4 `uji({ bot: "bot-jaga-grup", mode: "asli" })`: `gagal`, `E-KONFIG` — benar karena `bot-saya/bot-jaga-grup/config.toml` belum dibuat pemilik (fail-closed `E-0007`). Uji asli dan uji manual menunggu pemilik membuat `config.toml` dari `config.toml.example`.
+- v0.4 `uji({ bot: "bot-jaga-grup", mode: "asli" })`: `lulus`, `bot-jaga-grup siap: penanda terlihat` setelah pemilik membuat `config.toml` dari `config.toml.example`. Tanpa `config.toml`, bot menolak nyala (`E-KONFIG`/`E-0007`).
 - v0.3 `uji({ bot: "bot-jaga-grup", mode: "asli" })` (historis): `lulus`, `bot-jaga-grup siap: penanda terlihat` (`BOTSMITH_SIAP` dan `BOTSMITH_UJI_OK`).
 - Uji manual Jaga Grup di server Discord nyata: lulus (dilaporkan pemilik).
 
