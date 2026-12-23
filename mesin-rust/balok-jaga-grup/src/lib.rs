@@ -32,6 +32,7 @@ pub struct KonteksPesan {
     pub kanal: String,
     pub pengirim: String,
     pub balasan: Option<Balasan>,
+    pub pemilik_aksi: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -74,7 +75,7 @@ pub fn kartu_panduan() -> Kartu {
     .tambah_kolom("lapor", "Balas pesan lalu ketik !lapor <alasan>.")
     .tambah_kolom(
         "tombol",
-        "Hanya staf atau pemilik server yang boleh menekan; aktif 300 detik.",
+        "Hanya staf atau pemilik server yang boleh melapor dan menekan; aktif 300 detik.",
     )
     .dengan_kaki(KAKI)
     .siap()
@@ -106,6 +107,9 @@ pub fn jalankan(
     let kartu = match kata {
         "jaga-grup" => kartu_panduan(),
         "lapor" => {
+            if !konteks.pemilik_aksi {
+                return Ok(Hasil::TidakDikenal);
+            }
             if konteks.guild.is_empty() {
                 kartu_gagal("Perintah hanya di server")
             } else {

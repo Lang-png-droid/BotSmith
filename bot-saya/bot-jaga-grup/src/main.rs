@@ -37,6 +37,40 @@ mod bot {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("config.toml")
     }
 
+    #[cfg(feature = "jaga-grup")]
+    async fn pemilik_aksi(
+        ctx: &Context,
+        guild_id: Option<GuildId>,
+        pengguna: UserId,
+        peran: &[u64],
+        konfigurasi: &botsmith_jaga_grup::konfigurasi::Konfigurasi,
+    ) -> bool {
+        if konfigurasi.adalah_staf(peran) {
+            return true;
+        }
+        let Some(guild_id) = guild_id else {
+            return false;
+        };
+        if let Some(owner_id) = ctx.cache.guild(guild_id).map(|guild| guild.owner_id) {
+            return owner_id == pengguna;
+        }
+        match ctx.http.get_guild(guild_id).await {
+            Ok(guild) => guild.owner_id == pengguna,
+            Err(e) => {
+                eprintln!(
+                    "{}",
+                    KodeError::dari_detail(
+                        "bot-jaga-grup",
+                        "E-0001",
+                        "Gagal memeriksa pemilik server",
+                        e.to_string()
+                    )
+                );
+                false
+            }
+        }
+    }
+
     fn embed_dari(kartu: &Kartu) -> CreateEmbed {
         let mut embed = CreateEmbed::new()
             .title(&kartu.judul)
@@ -248,11 +282,20 @@ mod bot {
                             pesan: pesan.id.to_string(),
                             pengirim: pesan.author.id.to_string(),
                         });
+                let peran: Vec<u64> = msg
+                    .member
+                    .as_ref()
+                    .map(|member| member.roles.iter().map(|r| r.get()).collect())
+                    .unwrap_or_default();
+                let pemilik_aksi =
+                    pemilik_aksi(&ctx, msg.guild_id, msg.author.id, &peran, &self.konfigurasi)
+                        .await;
                 let konteks = botsmith_jaga_grup::KonteksPesan {
                     guild,
                     kanal: kanal.clone(),
                     pengirim: msg.author.id.to_string(),
                     balasan,
+                    pemilik_aksi,
                 };
                 match botsmith_jaga_grup::jalankan(&gerbang, &self.simpanan, &msg.content, &konteks)
                 {
@@ -294,36 +337,8 @@ mod bot {
                 .as_ref()
                 .map(|member| member.roles.iter().map(|r| r.get()).collect())
                 .unwrap_or_default();
-            let staf = self.konfigurasi.adalah_staf(&peran);
-            let pemilik_server = if staf {
-                false
-            } else {
-                match ci.guild_id {
-                    None => false,
-                    Some(guild_id) => {
-                        let dari_cache = ctx.cache.guild(guild_id).map(|guild| guild.owner_id);
-                        match dari_cache {
-                            Some(owner_id) => owner_id == ci.user.id,
-                            None => match ctx.http.get_guild(guild_id).await {
-                                Ok(guild) => guild.owner_id == ci.user.id,
-                                Err(e) => {
-                                    eprintln!(
-                                        "{}",
-                                        KodeError::dari_detail(
-                                            "bot-jaga-grup",
-                                            "E-0001",
-                                            "Gagal memeriksa pemilik server",
-                                            e.to_string()
-                                        )
-                                    );
-                                    false
-                                }
-                            },
-                        }
-                    }
-                }
-            };
-            let pemilik_aksi = staf || pemilik_server;
+            let pemilik_aksi =
+                pemilik_aksi(&ctx, ci.guild_id, ci.user.id, &peran, &self.konfigurasi).await;
             let interaksi = botsmith_jaga_grup::InteraksiTombol {
                 custom_id: ci.data.custom_id.clone(),
                 guild: ci.guild_id.map(|id| id.to_string()).unwrap_or_default(),

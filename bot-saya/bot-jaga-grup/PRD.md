@@ -17,9 +17,9 @@ Bot contoh BotSmith v0.4. Memakai balok Perintah Dasar dan Jaga Grup. Data panel
 | :---- | :---- |
 | `ping`, `bantuan` | Perintah dasar v0.1. |
 | `jaga-grup` | Kartu panduan Jaga Grup. |
-| `lapor <alasan>` | Balas pesan anggota, lalu kirim kartu empat tombol. |
+| `lapor <alasan>` | Balas pesan anggota, lalu kirim kartu empat tombol. Hanya staf atau pemilik server; pengguna lain diabaikan tanpa balasan. |
 
-Tombol: `Peringatkan`, `Hapus pesan`, `Tendang`, `Blokir`. Hanya staf (peran dari `config.toml`) atau pemilik server yang boleh menekan tombol moderasi. Pelapor hanya boleh membuat laporan dan tidak boleh menekan tombol pada laporannya sendiri. Tombol aktif 300 detik dan dinonaktifkan saat bot restart.
+Tombol: `Peringatkan`, `Hapus pesan`, `Tendang`, `Blokir`. Hanya staf (peran dari `config.toml`) atau pemilik server yang boleh membuat laporan (`!lapor`) dan menekan tombol moderasi; pelapor tidak boleh menekan tombol pada laporannya sendiri, dan pengguna non-staf yang mengetik `!lapor` diabaikan tanpa balasan. Tombol aktif 300 detik dan dinonaktifkan saat bot restart.
 
 ## Konfigurasi staff (`config.toml`)
 

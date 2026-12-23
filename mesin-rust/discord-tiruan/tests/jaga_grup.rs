@@ -19,6 +19,14 @@ fn konteks(balasan: Option<(&str, &str)>) -> KonteksPesan {
             pesan: pesan.into(),
             pengirim: pengirim.into(),
         }),
+        pemilik_aksi: true,
+    }
+}
+
+fn konteks_bukan_pemilik(balasan: Option<(&str, &str)>) -> KonteksPesan {
+    KonteksPesan {
+        pemilik_aksi: false,
+        ..konteks(balasan)
     }
 }
 
@@ -110,6 +118,22 @@ fn lapor_membuat_panel_dan_tombol() {
     assert_eq!(aktif[0].pelapor, "pelapor-1");
     assert_eq!(aktif[0].alasan, "spam");
     assert_eq!(aktif[0].pesan, "tiruan-1");
+}
+
+#[test]
+fn lapor_bukan_pemilik_aksi_tidak_direspon() {
+    let gerbang = GerbangTiruan::baru();
+    let simpanan = Simpanan::dalam_memori("uji-jaga-grup").unwrap();
+    let hasil = botsmith_jaga_grup::jalankan(
+        &gerbang,
+        &simpanan,
+        "!lapor spam",
+        &konteks_bukan_pemilik(Some(("target-pesan-1", "target-1"))),
+    )
+    .unwrap();
+    assert_eq!(hasil, Hasil::TidakDikenal);
+    assert!(simpanan.semua_panel_aktif().unwrap().is_empty());
+    assert_eq!(gerbang.jumlah(), 0);
 }
 
 #[test]

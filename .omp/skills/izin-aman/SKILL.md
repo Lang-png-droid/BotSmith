@@ -28,7 +28,7 @@ Aturan `.env` dan token. Kebijakan agen, bukan sandbox OS.
 | Jaga Grup | Hapus pesan pelanggar, peringatkan, tendang/blokir anggota; hanya staf (peran dari `config.toml`) atau pemilik server yang boleh menekan tombol moderasi | Hapus saluran utama, atur peran pemilik, ubah pengaturan inti server |
 | Musik (v1.0 roadmap) | Masuk ruang suara, putar audio | Kelola pesan, atur anggota, ubah pengaturan server |
 
-Kepemilikan aksi Jaga Grup (v0.4): pelapor hanya boleh membuat laporan dan **tidak boleh** menekan tombol pada laporannya sendiri. `config.toml` berisi `[[staff]]` dengan `id = "<role_id>"`, non-rahasia, diabaikan git; bila hilang/tidak valid saat `jaga-grup` aktif, bot menolak nyala (`E-0007`).
+Kepemilikan aksi Jaga Grup (v0.4): laporan (`!lapor`) dan tombol moderasi hanya untuk staf atau pemilik server; pengguna non-staf yang mengetik `!lapor` diabaikan tanpa balasan; pelapor **tidak boleh** menekan tombol pada laporannya sendiri. `config.toml` berisi `[[staff]]` dengan `id = "<role_id>"`, non-rahasia, diabaikan git; bila hilang/tidak valid saat `jaga-grup` aktif, bot menolak nyala (`E-0007`).
 
 `satpam` membedakan dua daftar identifier:
 
@@ -43,7 +43,7 @@ Data runtime `bot-saya/bot-jaga-grup/data.sqlite` wajib diabaikan git dan tidak 
 2. Menetapkan `status` menjadi `disetujui` di `PLAN.md`.
 3. Melanjutkan `uji` bila `satpam` gagal.
 4. Menonaktifkan rule di `.omp/config.yml` atau melewati `satpam`.
-5. Izin balok melebihi tabel izin v0.4 (Perintah Dasar: baca perintah + balas pesan saja; Jaga Grup: hapus pesan, peringatkan, tendang/blokir, hanya oleh staf/pemilik server).
+5. Izin balok melebihi tabel izin v0.4 (Perintah Dasar: baca perintah + balas pesan saja; Jaga Grup: lapor, hapus pesan, peringatkan, tendang/blokir, hanya oleh staf/pemilik server).
 
 ## Saat diblokir
 

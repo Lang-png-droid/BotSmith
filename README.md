@@ -111,13 +111,13 @@ id = "<role_id>"
 ```
 
 3. Panggil MCP berurutan: `jaga_env`, `rakit({ bot: "bot-jaga-grup", balok: ["dasar","jaga-grup"] })`, `satpam`, `uji({ mode: "tiruan" })`, `uji({ mode: "asli" })`.
-4. Di server Discord, balas pesan pelanggar dengan `!lapor <alasan>` (atau awalan `!`/`/`/tanpa awalan sesuai bot). Bot membuat kartu panel dengan 4 tombol: `Peringatkan`, `Hapus pesan`, `Tendang`, `Blokir`.
-5. Hanya staf (peran dari `config.toml`) atau pemilik server yang boleh menekan tombol moderasi. Pelapor hanya boleh membuat laporan dan tidak boleh menekan tombol pada laporannya sendiri. Tombol aktif 300 detik; setelah itu atau setelah bot nyala ulang, tombol dinonaktifkan. Data panel dan peringatan tersimpan di `data.sqlite` (diabaikan git).
+4. Di server Discord, staf atau pemilik server membalas pesan pelanggar dengan `!lapor <alasan>` (atau awalan `!`/`/`/tanpa awalan sesuai bot). Bot membuat kartu panel dengan 4 tombol: `Peringatkan`, `Hapus pesan`, `Tendang`, `Blokir`. Pengguna non-staf yang mengetik `!lapor` diabaikan tanpa balasan.
+5. Hanya staf (peran dari `config.toml`) atau pemilik server yang boleh membuat laporan dan menekan tombol moderasi. Pelapor tidak boleh menekan tombol pada laporannya sendiri. Tombol aktif 300 detik; setelah itu atau setelah bot nyala ulang, tombol dinonaktifkan. Data panel dan peringatan tersimpan di `data.sqlite` (diabaikan git).
 6. Bila `config.toml` hilang atau tidak valid saat fitur `jaga-grup` aktif, bot menolak nyala (exit non-zero) dengan `Kode: E-0007` + pesan `Konfigurasi staff tidak valid`; detail mentah hanya ke log ter-redaksi.
 
 ## Batas v0.4
 
-- Balok `dasar` (Perintah Dasar: baca perintah + balas pesan) dan `jaga-grup` (laporan, peringatan, hapus pesan, tendang, blokir) dengan kepemilikan aksi: tombol moderasi hanya untuk staf dari `config.toml` atau pemilik server; pelapor tidak boleh menekan tombol.
+- Balok `dasar` (Perintah Dasar: baca perintah + balas pesan) dan `jaga-grup` (laporan, peringatan, hapus pesan, tendang, blokir) dengan kepemilikan aksi: `!lapor` dan tombol moderasi hanya untuk staf dari `config.toml` atau pemilik server; pelapor tidak boleh menekan tombol; non-staf yang mengetik `!lapor` diabaikan tanpa balasan.
 - `config.toml` bersifat non-rahasia, diabaikan git, dan `config.toml.example` di-commit. Konfigurasi staf hilang/tidak valid saat `jaga-grup` aktif menggagalkan start (`E-0007`).
 - Kontrak Musik v1.0 (prinsip saja, belum ada kode): pemohon adalah `pemilik aksi` untuk skip/pause; anggota lain memakai `voting pendengar` lewat reaksi emoji.
 - Kombinasi `rakit`: `["dasar"]`, `["jaga-grup"]`, `["dasar","jaga-grup"]`. Daftar kosong, duplikat, atau balok lain ditolak.
@@ -192,9 +192,9 @@ botsmith/
 - v0.1 (historis): `bot-pertama` lulus `rakit`, `satpam`, `uji(tiruan)`, `uji(asli)`, dan uji manual `ping`/`bantuan` di server tes.
 - v0.2 (historis): MCP (`jaga_env`, `rakit`, `satpam`, `uji`) untuk `bot-jaga-grup`: lolos. `rakit({ bot: "bot-jaga-grup", balok: ["dasar","jaga-grup"] })` → `status: "berhasil"`, `exe_path: C:\Project\BotSmith\target-bersama\release\bot-jaga-grup.exe`, `size_bytes: 5045760`, `sha256: 8c47929c7db672f22564ee7f48baf693ef53c8697873a7438147fe870c53a893`.
 - v0.3 MCP (`jaga_env`, `rakit`, `satpam`, `uji`) untuk `bot-jaga-grup`: lolos. `rakit({ bot: "bot-jaga-grup", balok: ["dasar","jaga-grup"] })` → `status: "berhasil"`, `exe_path: C:\Project\BotSmith\target-bersama\release\bot-jaga-grup.exe`, `size_bytes: 5048832`, `sha256: 8be187873fa710a3f31c8de2db6961ebfbaba26dd4171ecf8b91d5cf42c3c9a8`.
-- v0.4 MCP (`jaga_env`, `rakit`, `satpam`, `uji`) untuk `bot-jaga-grup`: `jaga_env` → `ada_env: true, ada_example: true, kunci: ["DISCORD_TOKEN"], ukuran_env: 87`. `rakit({ bot: "bot-jaga-grup", balok: ["dasar","jaga-grup"] })` → `status: "berhasil"`, `exe_path: C:\Project\BotSmith\target-bersama\release\bot-jaga-grup.exe`, `size_bytes: 5096960`, `sha256: 430e0dba3a190b7beba8e9f38f262fc70806c1f0909c38efc3bbb53d58f9f12d`.
+- v0.4 MCP (`jaga_env`, `rakit`, `satpam`, `uji`) untuk `bot-jaga-grup`: `jaga_env` → `ada_env: true, ada_example: true, kunci: ["DISCORD_TOKEN"], ukuran_env: 87`. `rakit({ bot: "bot-jaga-grup", balok: ["dasar","jaga-grup"] })` → `status: "berhasil"`, `exe_path: C:\Project\BotSmith\target-bersama\release\bot-jaga-grup.exe`, `size_bytes: 5097984`, `sha256: 8a90888644935cc825a3bec2c44ff8348011a07c982be09cf31d39e1daee1458`.
 - v0.4 `satpam`: `bot-jaga-grup` dan `bot-pertama` keduanya `status: "lulus"`, `kode_temuan: []`.
-- v0.4 `uji({ bot: "bot-jaga-grup", mode: "tiruan" })`: `lulus`, `test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out`.
+- v0.4 `uji({ bot: "bot-jaga-grup", mode: "tiruan" })`: `lulus`, `test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out`.
 - v0.4 `uji({ bot: "bot-jaga-grup", mode: "asli" })`: `lulus`, `bot-jaga-grup siap: penanda terlihat` setelah pemilik membuat `config.toml` dari `config.toml.example`. Tanpa `config.toml`, bot menolak nyala (`E-KONFIG`/`E-0007`).
 - v0.3 `uji({ bot: "bot-jaga-grup", mode: "asli" })` (historis): `lulus`, `bot-jaga-grup siap: penanda terlihat` (`BOTSMITH_SIAP` dan `BOTSMITH_UJI_OK`).
 - Uji manual Jaga Grup di server Discord nyata: lulus (dilaporkan pemilik).

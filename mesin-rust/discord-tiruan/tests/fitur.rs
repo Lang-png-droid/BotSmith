@@ -29,6 +29,7 @@ fn balok_aktif_terdaftar() {
         kanal: "umum".into(),
         pengirim: "p".into(),
         balasan: None,
+        pemilik_aksi: true,
     };
     assert!(
         botsmith_jaga_grup::jalankan(&gerbang, &simpanan, "ping", &konteks).unwrap()

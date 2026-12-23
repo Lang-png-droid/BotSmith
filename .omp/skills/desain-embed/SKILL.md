@@ -44,5 +44,5 @@ Warna tanda dikunci tetap; bot hanya mengganti warna tema.
 
 - Emoji biasa opsional (boleh dipakai, bukan wajib). Tidak ada ikon/gambar kustom.
 - Tombol interaktif diizinkan: maksimal 5 per kartu, label maksimal 80, `custom_id` maksimal 100. Tombol mati setelah 300 detik atau saat bot nyala ulang.
-- Tombol moderasi Jaga Grup hanya untuk staf (peran dari `config.toml`) atau pemilik server; pelapor tidak boleh menekan tombol pada laporannya sendiri.
+- Laporan (`!lapor`) dan tombol moderasi Jaga Grup hanya untuk staf (peran dari `config.toml`) atau pemilik server; pengguna non-staf yang mengetik `!lapor` diabaikan tanpa balasan; pelapor tidak boleh menekan tombol pada laporannya sendiri.
 - Jangan membuat susunan kartu baru per perintah; jangan mengubah angka batas di tempat lain.

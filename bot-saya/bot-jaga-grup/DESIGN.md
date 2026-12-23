@@ -29,7 +29,7 @@ Angka batas kartu dan tombol wajib sama dengan `mesin-rust/inti/src/kartu.rs`.
 
 Masa aktif 300 detik; sapuan tiap 30 detik. Saat habis atau restart, kartu diubah dengan tombol nonaktif. Tidak ada ID Discord mentah di `custom_id`.
 
-Aturan kepemilikan aksi: hanya staf (peran dari `config.toml`) atau pemilik server yang boleh menekan tombol moderasi. Pelapor hanya boleh membuat laporan dan tidak boleh menekan tombol pada laporannya sendiri; tombol yang ditekan pihak lain ditolak dengan `E-0006`.
+Aturan kepemilikan aksi: hanya staf (peran dari `config.toml`) atau pemilik server yang boleh membuat laporan (`!lapor`) dan menekan tombol moderasi. Pengguna non-staf yang mengetik `!lapor` diabaikan tanpa balasan. Pelapor tidak boleh menekan tombol pada laporannya sendiri; tombol yang ditekan pihak lain ditolak dengan `E-0006`.
 
 ## Warna
 

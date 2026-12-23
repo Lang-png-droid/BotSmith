@@ -50,7 +50,7 @@ Kontrol memori dan CPU, cepat, dan biner ringan. Rust dipilih karena hasilnya te
 ### Cakupan v0.4 — yang MASUK
 
 1. `config.toml` per bot di `bot-saya/<bot>/`: tabel `[[staff]]` dengan `id = "<role_id>"`, boleh lebih dari satu tabel; non-rahasia dan diabaikan git. Contoh yang di-commit: `config.toml.example`.
-2. Hanya staf (peran dari `config.toml`) atau pemilik server yang boleh menekan tombol moderasi Jaga Grup; pelapor hanya boleh membuat laporan dan tidak boleh menekan tombol pada laporannya sendiri.
+2. Hanya staf (peran dari `config.toml`) atau pemilik server yang boleh membuat laporan (`!lapor`) dan menekan tombol moderasi Jaga Grup; pengguna non-staf yang mengetik `!lapor` diabaikan tanpa balasan; pelapor tidak boleh menekan tombol pada laporannya sendiri.
 3. Bila `config.toml` hilang atau tidak valid saat fitur `jaga-grup` aktif: bot menolak nyala dengan exit non-zero, menampilkan `Kode: E-0007` + pesan maksimal 80 karakter (`Konfigurasi staff tidak valid`), dan detail mentah hanya ke log ter-redaksi.
 4. Terminologi resmi kepemilikan aksi: `pemilik aksi` dan `voting pendengar`.
 5. Kontrak tertulis Musik v1.0 (prinsip saja; ambang dan jendela waktu ditetapkan di rencana v1.0): pemohon adalah `pemilik aksi` untuk skip/pause; anggota lain memakai `voting pendengar` lewat reaksi emoji.
@@ -297,7 +297,7 @@ bot-saya/**/data.sqlite*
 | **Jaga Grup** (v0.2, aktif di v0.3–v0.4) | Menghapus pesan pelanggar, memberi peringatan, mengeluarkan/memblokir anggota; **hanya staf (peran dari `config.toml`) atau pemilik server yang boleh menekan tombol moderasi** | Menghapus saluran utama, mengatur peran pemilik, mengubah pengaturan inti server |
 | **Musik** (v1.0, roadmap) | Masuk ruang suara dan memutar audio | Mengelola pesan, mengatur anggota, mengubah pengaturan server |
 
-Di Jaga Grup, pelapor hanya boleh membuat laporan dan **tidak boleh** menekan tombol pada laporannya sendiri; tombol moderasi hanya untuk staf (peran dari `config.toml`) atau pemilik server. Bila `config.toml` hilang atau tidak valid saat fitur `jaga-grup` aktif, bot menolak nyala (`E-0007`).
+Di Jaga Grup, laporan (`!lapor`) dan tombol moderasi hanya untuk staf (peran dari `config.toml`) atau pemilik server; pengguna non-staf yang mengetik `!lapor` diabaikan tanpa balasan. Pelapor tidak boleh menekan tombol pada laporannya sendiri. Bila `config.toml` hilang atau tidak valid saat fitur `jaga-grup` aktif, bot menolak nyala (`E-0007`).
 
 `GerbangDiscord::hapus_pesan` ada sebagai no-op di `bot-pertama` v0.1 untuk persiapan v0.2; Perintah Dasar tetap tidak punya izin menghapus pesan. `ubah_pesan`, `tendang`, dan `blokir` default `E-0005` di `GerbangDiscord`.
 
@@ -472,7 +472,7 @@ Tujuan: memastikan tombol moderasi Jaga Grup hanya bisa ditekan oleh `pemilik ak
 
 Cakupan:
 - `config.toml` per bot berisi tabel `[[staff]]` dengan `id = "<role_id>"` (boleh lebih dari satu); non-rahasia dan diabaikan git; contoh `config.toml.example` di-commit.
-- Tombol moderasi Jaga Grup hanya untuk staf (peran dari `config.toml`) atau pemilik server; pelapor hanya membuat laporan dan tidak boleh menekan tombol pada laporannya sendiri.
+- Laporan (`!lapor`) dan tombol moderasi Jaga Grup hanya untuk staf (peran dari `config.toml`) atau pemilik server; pengguna non-staf yang mengetik `!lapor` diabaikan tanpa balasan; pelapor tidak boleh menekan tombol pada laporannya sendiri.
 - `config.toml` hilang/tidak valid saat fitur `jaga-grup` aktif: bot menolak nyala, exit non-zero, `Kode: E-0007` + pesan `Konfigurasi staff tidak valid` (≤ 80 karakter); detail mentah ke log ter-redaksi.
 - Kontrak Musik v1.0 (prinsip saja): pemohon adalah `pemilik aksi` untuk skip/pause; anggota lain memakai `voting pendengar` lewat reaksi emoji. Tanpa `balok-musik`, `songbird`, ffmpeg/yt-dlp, atau kode musik di v0.4.
 - Pelabelan versi v0.4 di dokumentasi, skill, dan kaki kartu; tidak ada dependensi atau balok baru.
@@ -481,7 +481,7 @@ Prasyarat mulai:
 - v0.3 selesai.
 
 Kriteria selesai:
-- Tombol moderasi hanya bisa ditekan staf/pemilik server; pelapor ditolak.
+- Laporan (`!lapor`) dan tombol moderasi hanya untuk staf/pemilik server; pengguna non-staf diabaikan tanpa balasan; pelapor ditolak saat menekan tombol.
 - `config.toml` hilang/tidak valid menggagalkan start `jaga-grup` dengan `E-0007`.
 - Perilaku v0.3 tetap lolos uji tiruan dan uji asli; `cargo audit --deny warnings` lulus.
 - Tidak ada dependensi, balok, atau kode musik baru.
