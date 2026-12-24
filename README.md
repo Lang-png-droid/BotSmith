@@ -1,8 +1,8 @@
-# BotSmith v0.4
+# BotSmith v0.5
 
 Bengkel untuk developer lepas yang membangun bot Discord dengan Rust. BotSmith menyediakan aturan AI, satu aplikasi MCP, kerangka Rust, dan rangka awal bot supaya bot tetap ringan, cepat, aman, dan rapi.
 
-Versi aktif: **v0.4** (Windows). v0.4 menambahkan kepemilikan aksi Jaga Grup; v1.0 hanya roadmap. Rincian ada di Ekosistem Bot Rust.md bagian Roadmap.
+Versi aktif: **v0.5** (Windows). v0.5 menambahkan riwayat peringatan `!peringatan`, tombol `Batalkan`, dan pencatatan eksekutor/alasan moderasi di Jaga Grup; v1.0 hanya roadmap. Rincian ada di Ekosistem Bot Rust.md bagian Roadmap.
 
 ## Isi bengkel
 
@@ -98,7 +98,7 @@ Get-Content $envPath | ForEach-Object {
 .\target-bersama\release\bot-jaga-grup.exe
 ```
 
-## Mencoba bot Jaga Grup (v0.4)
+## Mencoba bot Jaga Grup (v0.5)
 
 `bot-saya/bot-jaga-grup/` memakai balok `dasar` + `jaga-grup`. `PLAN.md`-nya sudah disetujui pemilik.
 
@@ -111,13 +111,15 @@ id = "<role_id>"
 ```
 
 3. Panggil MCP berurutan: `jaga_env`, `rakit({ bot: "bot-jaga-grup", balok: ["dasar","jaga-grup"] })`, `satpam`, `uji({ mode: "tiruan" })`, `uji({ mode: "asli" })`.
-4. Di server Discord, staf atau pemilik server membalas pesan pelanggar dengan `!lapor <alasan>` (atau awalan `!`/`/`/tanpa awalan sesuai bot). Bot membuat kartu panel dengan 4 tombol: `Peringatkan`, `Hapus pesan`, `Tendang`, `Blokir`. Pengguna non-staf yang mengetik `!lapor` diabaikan tanpa balasan.
+4. Di server Discord, staf atau pemilik server membalas pesan pelanggar dengan `!lapor <alasan>` (atau awalan `!`/`/`/tanpa awalan sesuai bot). Bot membuat kartu panel dengan 5 tombol: `Peringatkan`, `Hapus pesan`, `Tendang`, `Blokir`, `Batalkan`. Pengguna non-staf yang mengetik `!lapor` diabaikan tanpa balasan.
 5. Hanya staf (peran dari `config.toml`) atau pemilik server yang boleh membuat laporan dan menekan tombol moderasi. Pelapor tidak boleh menekan tombol pada laporannya sendiri. Tombol aktif 300 detik; setelah itu atau setelah bot nyala ulang, tombol dinonaktifkan. Data panel dan peringatan tersimpan di `data.sqlite` (diabaikan git).
-6. Bila `config.toml` hilang atau tidak valid saat fitur `jaga-grup` aktif, bot menolak nyala (exit non-zero) dengan `Kode: E-0007` + pesan `Konfigurasi staff tidak valid`; detail mentah hanya ke log ter-redaksi.
+6. Panel laporan punya 5 tombol: `Peringatkan`, `Hapus pesan`, `Tendang`, `Blokir`, `Batalkan`. Kartu hasil menampilkan eksekutor; alasan laporan dipakai sebagai alasan tendang/blokir. Staf/pemilik server bisa mengetik `!peringatan <id>` untuk melihat riwayat peringatan anggota (jumlah, alasan, eksekutor, waktu); pengguna lain diabaikan.
+7. Bila `config.toml` hilang atau tidak valid saat fitur `jaga-grup` aktif, bot menolak nyala (exit non-zero) dengan `Kode: E-0007` + pesan `Konfigurasi staff tidak valid`; detail mentah hanya ke log ter-redaksi.
 
-## Batas v0.4
+## Batas v0.5
 
-- Balok `dasar` (Perintah Dasar: baca perintah + balas pesan) dan `jaga-grup` (laporan, peringatan, hapus pesan, tendang, blokir) dengan kepemilikan aksi: `!lapor` dan tombol moderasi hanya untuk staf dari `config.toml` atau pemilik server; pelapor tidak boleh menekan tombol; non-staf yang mengetik `!lapor` diabaikan tanpa balasan.
+- Balok `dasar` (Perintah Dasar: baca perintah + balas pesan) dan `jaga-grup` (laporan, peringatan, hapus pesan, tendang, blokir, riwayat peringatan, batalkan) dengan kepemilikan aksi: `!lapor`, `!peringatan`, dan tombol moderasi hanya untuk staf dari `config.toml` atau pemilik server; pelapor tidak boleh menekan tombol; non-staf diabaikan tanpa balasan.
+- Eksekutor tombol disimpan di `panel.eksekutor` dan ditampilkan di kartu hasil; peringatan menyimpan eksekutor. Migrasi otomatis menambah kolom `eksekutor` pada `data.sqlite` lama.
 - `config.toml` bersifat non-rahasia, diabaikan git, dan `config.toml.example` di-commit. Konfigurasi staf hilang/tidak valid saat `jaga-grup` aktif menggagalkan start (`E-0007`).
 - Kontrak Musik v1.0 (prinsip saja, belum ada kode): pemohon adalah `pemilik aksi` untuk skip/pause; anggota lain memakai `voting pendengar` lewat reaksi emoji.
 - Kombinasi `rakit`: `["dasar"]`, `["jaga-grup"]`, `["dasar","jaga-grup"]`. Daftar kosong, duplikat, atau balok lain ditolak.
@@ -128,7 +130,7 @@ id = "<role_id>"
 
 ## Mencoba bot musik (roadmap v1.0)
 
-BotSmith **v0.4 belum punya balok musik**. `balok-musik` ada di roadmap **v1.0** dan tidak boleh dibangun di v0.4. Bagian ini menjelaskan langkah persiapan yang boleh dilakukan sekarang dan alur yang berlaku setelah dukungan v1.0 ada.
+BotSmith **v0.5 belum punya balok musik**. `balok-musik` ada di roadmap **v1.0** dan tidak boleh dibangun di v0.5. Bagian ini menjelaskan langkah persiapan yang boleh dilakukan sekarang dan alur yang berlaku setelah dukungan v1.0 ada.
 
 1. **Siapkan rangka bot.** Salin `bot-saya/bot-pertama/` ke `bot-saya/<nama-bot-musik>/`, sesuaikan `name` di `Cargo.toml` bot, dan tambahkan path-nya ke `members` root `Cargo.toml` bila perlu.
 2. **Isi rencana.** Tulis `PLAN.md` (kategori Musik, balok `musik`, usulan dependensi baru seperti `songbird`, dan alat suara luar seperti `ffmpeg`/`yt-dlp` bila diperlukan), `PRD.md`, dan `DESIGN.md`. Front matter `PLAN.md` dimulai dengan:
@@ -142,7 +144,7 @@ approved_at: ""
 ```
 
 3. **Minta persetujuan pemilik.** Pemilik proyek mengubah `status` menjadi `disetujui`, mengisi `approved_by` + `approved_at`, dan menyetujui setiap dependensi baru (`songbird`, alat suara luar). Agen dilarang menetapkan persetujuan.
-4. **Tunggu dukungan v1.0.** `rakit` v0.4 menerima `["dasar"]`, `["jaga-grup"]`, dan `["dasar","jaga-grup"]`; bot musik belum bisa dirakit lewat MCP sampai `mesin-rust/balok-musik/` dan `rakit` yang menerima `musik` dibuat lewat rencana v1.0 yang disetujui. Jangan bypass gate atau memakai `cargo build` langsung untuk artefak bot.
+4. **Tunggu dukungan v1.0.** `rakit` v0.5 menerima `["dasar"]`, `["jaga-grup"]`, dan `["dasar","jaga-grup"]`; bot musik belum bisa dirakit lewat MCP sampai `mesin-rust/balok-musik/` dan `rakit` yang menerima `musik` dibuat lewat rencana v1.0 yang disetujui. Jangan bypass gate atau memakai `cargo build` langsung untuk artefak bot.
 5. **Alur setelah dukungan v1.0 ada.** Panggil MCP berurutan:
 
 ```text
@@ -178,11 +180,11 @@ botsmith/
 ├── mcp/                        # crate botsmith-mcp (4 tool)
 ├── bot-saya/
 │   ├── bot-pertama/            # rangka awal contoh
-│   └── bot-jaga-grup/          # contoh Jaga Grup v0.4 (PLAN disetujui)
+│   └── bot-jaga-grup/          # contoh Jaga Grup v0.5 (PLAN disetujui)
 ├── arsip/                      # transkrip grill + sejarah-versi.md + kolaborasi (arsip, bukan aturan)
 ├── scripts/                    # check-semua.ps1 (guardrail lokal)
 ├── AGENTS.md
-├── Ekosistem Bot Rust.md       # spesifikasi kanonik v0.4
+├── Ekosistem Bot Rust.md       # spesifikasi kanonik v0.5
 ├── SECURITY.md
 └── README.md
 ```
@@ -198,6 +200,10 @@ botsmith/
 - v0.4 `uji({ bot: "bot-jaga-grup", mode: "asli" })`: `lulus`, `bot-jaga-grup siap: penanda terlihat` setelah pemilik membuat `config.toml` dari `config.toml.example`. Tanpa `config.toml`, bot menolak nyala (`E-KONFIG`/`E-0007`).
 - v0.3 `uji({ bot: "bot-jaga-grup", mode: "asli" })` (historis): `lulus`, `bot-jaga-grup siap: penanda terlihat` (`BOTSMITH_SIAP` dan `BOTSMITH_UJI_OK`).
 - v0.4 uji manual Jaga Grup di server Discord nyata: lulus (dilaporkan pemilik) — staf bisa `!lapor` dan menekan tombol, non-staf diabaikan, pelapor ditolak, pemilik server bisa tanpa role staf.
+- v0.5 MCP (`jaga_env`, `rakit`, `satpam`, `uji`) untuk `bot-jaga-grup`: `rakit({ bot: "bot-jaga-grup", balok: ["dasar","jaga-grup"] })` → `status: "berhasil"`, `exe_path: C:\Project\BotSmith\target-bersama\release\bot-jaga-grup.exe`, `size_bytes: 5107200`, `sha256: 37da9acd4fc8d7a50569593be946d6dd6d5e7a0aad7a90b0a96d1bf6ffa2e6e1`.
+- v0.5 `satpam`: `bot-jaga-grup` `status: "lulus"`, `kode_temuan: []`.
+- v0.5 `uji({ bot: "bot-jaga-grup", mode: "tiruan" })`: `lulus`, `test result: ok. 38 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out`.
+- v0.5 `uji({ bot: "bot-jaga-grup", mode: "asli" })`: `lulus`, `bot-jaga-grup siap: penanda terlihat`.
 
 ## Lisensi
 

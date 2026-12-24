@@ -1,4 +1,4 @@
-//! Batas dan bentuk kartu BotSmith v0.4.
+//! Batas dan bentuk kartu BotSmith v0.5.
 
 pub const JUDUL_MAKS: usize = 80;
 pub const ISI_MAKS: usize = 1000;

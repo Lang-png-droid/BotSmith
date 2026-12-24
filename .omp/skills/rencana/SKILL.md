@@ -30,6 +30,6 @@ approved_at: ""
 - Agen **dilarang** menetapkan `status` menjadi `disetujui`.
 - Perubahan `PLAN.md` apa pun membatalkan status lulus di `.botsmith-status.json` (kembali ke `draf`).
 
-## Balok aktif v0.4
+## Balok aktif v0.5
 
 `dasar` dan `jaga-grup`. Kombinasi rakit yang diterima: `["dasar"]`, `["jaga-grup"]`, dan `["dasar","jaga-grup"]`. `musik` tetap roadmap dan ditolak `rakit`. Untuk menyiapkan rencana bot musik v1.0, baca `referensi-musik.md` di folder skill ini.

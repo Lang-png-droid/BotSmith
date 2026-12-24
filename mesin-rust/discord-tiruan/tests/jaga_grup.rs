@@ -67,7 +67,7 @@ fn kartu_tombol_valid() {
     assert!(kartu_panduan().validasi().is_ok());
     let contoh = kartu_contoh();
     assert!(contoh.validasi().is_ok());
-    assert_eq!(contoh.tombol.len(), 4);
+    assert_eq!(contoh.tombol.len(), 5);
     assert!(contoh.tombol.iter().all(|tombol| tombol.nonaktif));
     for tombol in &contoh.tombol {
         assert!(tombol.id.chars().count() <= ID_TOMBOL_MAKS);
@@ -99,7 +99,8 @@ fn lapor_membuat_panel_dan_tombol() {
             "jg:1:peringatkan",
             "jg:1:hapus",
             "jg:1:tendang",
-            "jg:1:blokir"
+            "jg:1:blokir",
+            "jg:1:batalkan"
         ]
     );
     assert!(kartu.tombol.iter().all(|t| !t.nonaktif));
@@ -109,7 +110,13 @@ fn lapor_membuat_panel_dan_tombol() {
             .iter()
             .map(|t| t.label.as_str())
             .collect::<Vec<_>>(),
-        ["Peringatkan", "Hapus pesan", "Tendang", "Blokir"]
+        [
+            "Peringatkan",
+            "Hapus pesan",
+            "Tendang",
+            "Blokir",
+            "Batalkan"
+        ]
     );
 
     let aktif = simpanan.semua_panel_aktif().unwrap();
@@ -245,7 +252,7 @@ fn tombol_kedaluwarsa_dan_sapuan() {
     let Panggilan::Ubah { kartu, .. } = &gerbang.panggilan()[0] else {
         panic!("harus mengubah kartu");
     };
-    assert_eq!(kartu.tombol.len(), 4);
+    assert_eq!(kartu.tombol.len(), 5);
     assert!(kartu.tombol.iter().all(|t| t.nonaktif));
     assert_eq!(
         simpanan.panel(lain).unwrap().unwrap().status,
@@ -271,7 +278,7 @@ fn tombol_mati_saat_mulai() {
     let Panggilan::Ubah { kartu, .. } = ubah[0] else {
         unreachable!();
     };
-    assert_eq!(kartu.tombol.len(), 4);
+    assert_eq!(kartu.tombol.len(), 5);
     assert!(kartu.tombol.iter().all(|t| t.nonaktif));
     assert_eq!(
         simpanan.panel(id).unwrap().unwrap().status,
@@ -476,6 +483,126 @@ fn aksi_moderation() {
         Some(Panggilan::Blokir { .. })
     ));
     assert_eq!(simpanan.panel(id).unwrap().unwrap().status, STATUS_SELESAI);
+
+    // batalkan
+    let id = simpanan.buat_panel(&panel_baru(1_000)).unwrap();
+    let hasil = tangani_tombol(
+        &gerbang,
+        &simpanan,
+        &interaksi(&format!("jg:{id}:batalkan"), "staf-1", true, 900),
+    )
+    .unwrap();
+    let HasilTombol::Selesai { kartu } = hasil else {
+        panic!("batalkan harus selesai");
+    };
+    assert!(kartu.kolom.iter().any(|k| k.nilai.contains("dibatalkan")));
+    assert_eq!(simpanan.panel(id).unwrap().unwrap().status, STATUS_SELESAI);
+}
+
+#[test]
+fn eksekutor_dan_alasan_tercatat() {
+    let gerbang = GerbangTiruan::baru();
+    let simpanan = Simpanan::dalam_memori("uji-jaga-grup").unwrap();
+
+    // peringatkan mencatat eksekutor di peringatan dan panel
+    let id = simpanan.buat_panel(&panel_baru(1_000)).unwrap();
+    let hasil = tangani_tombol(
+        &gerbang,
+        &simpanan,
+        &interaksi(&format!("jg:{id}:peringatkan"), "staf-9", true, 900),
+    )
+    .unwrap();
+    let HasilTombol::Selesai { kartu } = hasil else {
+        panic!("peringatkan harus selesai");
+    };
+    assert_eq!(simpanan.panel(id).unwrap().unwrap().eksekutor, "staf-9");
+    assert!(kartu.kolom.iter().any(|k| k.nilai == "staf-9"));
+    let daftar = simpanan.daftar_peringatan("guild-1", "target-1").unwrap();
+    assert_eq!(daftar.len(), 1);
+    assert_eq!(daftar[0].alasan, "spam");
+    assert_eq!(daftar[0].eksekutor, "staf-9");
+
+    // tendang/blokir memakai alasan laporan
+    let id = simpanan.buat_panel(&panel_baru(1_000)).unwrap();
+    tangani_tombol(
+        &gerbang,
+        &simpanan,
+        &interaksi(&format!("jg:{id}:tendang"), "staf-1", true, 900),
+    )
+    .unwrap();
+    let panggilan = gerbang.panggilan();
+    let Some(Panggilan::Tendang { alasan, .. }) = panggilan.last() else {
+        panic!("harus memanggil tendang");
+    };
+    assert_eq!(alasan, "spam");
+
+    let id = simpanan.buat_panel(&panel_baru(1_000)).unwrap();
+    tangani_tombol(
+        &gerbang,
+        &simpanan,
+        &interaksi(&format!("jg:{id}:blokir"), "staf-1", true, 900),
+    )
+    .unwrap();
+    let panggilan = gerbang.panggilan();
+    let Some(Panggilan::Blokir { alasan, .. }) = panggilan.last() else {
+        panic!("harus memanggil blokir");
+    };
+    assert_eq!(alasan, "spam");
+}
+
+#[test]
+fn peringatan_hanya_pemilik_aksi() {
+    let gerbang = GerbangTiruan::baru();
+    let simpanan = Simpanan::dalam_memori("uji-jaga-grup").unwrap();
+    let bukan = konteks_bukan_pemilik(None);
+    let hasil =
+        botsmith_jaga_grup::jalankan(&gerbang, &simpanan, "!peringatan 42", &bukan).unwrap();
+    assert_eq!(hasil, Hasil::TidakDikenal);
+    assert_eq!(gerbang.jumlah(), 0);
+
+    let kosong =
+        botsmith_jaga_grup::jalankan(&gerbang, &simpanan, "!peringatan 42", &konteks(None))
+            .unwrap();
+    let Hasil::Terkirim { kartu, .. } = kosong else {
+        panic!("harus mengirim kartu");
+    };
+    assert!(kartu.isi.contains("Belum ada peringatan"));
+
+    simpanan
+        .tambah_peringatan("guild-1", "42", "spam", 100, "staf-1")
+        .unwrap();
+    let ada = botsmith_jaga_grup::jalankan(&gerbang, &simpanan, "!peringatan 42", &konteks(None))
+        .unwrap();
+    let Hasil::Terkirim { kartu, .. } = ada else {
+        panic!("harus mengirim kartu");
+    };
+    assert!(kartu.isi.contains("1 peringatan"));
+    assert!(kartu.kolom.iter().any(|k| k.nilai.contains("spam")));
+    assert!(kartu.kolom.iter().any(|k| k.nilai.contains("staf-1")));
+    assert_eq!(gerbang.jumlah(), 2);
+}
+
+#[test]
+fn peringatan_input_tidak_sah_ditolak() {
+    let gerbang = GerbangTiruan::baru();
+    let simpanan = Simpanan::dalam_memori("uji-jaga-grup").unwrap();
+    for masukan in ["!peringatan", "!peringatan abc", "!peringatan 12x"] {
+        let hasil =
+            botsmith_jaga_grup::jalankan(&gerbang, &simpanan, masukan, &konteks(None)).unwrap();
+        let Hasil::Terkirim { kartu, .. } = hasil else {
+            panic!("{masukan} harus mengirim kartu galat");
+        };
+        assert_eq!(kartu.judul, "Kode: E-0006");
+    }
+    let luar = KonteksPesan {
+        guild: String::new(),
+        ..konteks(None)
+    };
+    let hasil = botsmith_jaga_grup::jalankan(&gerbang, &simpanan, "!peringatan 42", &luar).unwrap();
+    let Hasil::Terkirim { kartu, .. } = hasil else {
+        panic!("harus mengirim kartu galat");
+    };
+    assert_eq!(kartu.judul, "Kode: E-0006");
 }
 
 #[test]

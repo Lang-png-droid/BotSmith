@@ -1,8 +1,8 @@
 # Referensi: rencana bot musik v1.0 (belum aktif)
 
-BotSmith v0.4 belum punya balok musik. `balok-musik` ada di roadmap v1.0 dan tidak boleh dibangun di v0.4; aturan keras 6 tetap berlaku. Dokumen ini hanya panduan untuk menyiapkan rencana bot musik yang disetujui pemilik.
+BotSmith v0.5 belum punya balok musik. `balok-musik` ada di roadmap v1.0 dan tidak boleh dibangun di v0.5; aturan keras 6 tetap berlaku. Dokumen ini hanya panduan untuk menyiapkan rencana bot musik yang disetujui pemilik.
 
-## Langkah rencana (di v0.4)
+## Langkah rencana (di v0.5)
 
 1. Buat rencana terpisah di `bot-saya/<bot>/` dengan `PLAN.md`, `PRD.md`, dan `DESIGN.md`.
 2. Front matter `PLAN.md` mulai `status: draf`, `approved_by: ""`, `approved_at: ""`.
@@ -25,11 +25,11 @@ BotSmith v0.4 belum punya balok musik. `balok-musik` ada di roadmap v1.0 dan tid
 
 - `pemilik aksi`: pemohon yang meminta lagu berhak menjalankan skip/pause pada lagunya.
 - `voting pendengar`: anggota lain meminta aksi terhadap lagu yang sedang diputar lewat reaksi emoji.
-- Ambang suara dan jendela waktu voting ditetapkan di rencana v1.0, bukan di v0.4. v0.4 hanya mencatat kontrak ini; tidak ada kode musik di v0.4.
+- Ambang suara dan jendela waktu voting ditetapkan di rencana v1.0, bukan di v0.5. v0.5 hanya mempertahankan kontrak ini; tidak ada kode musik di v0.5.
 
-## Batasan `rakit` v0.4
+## Batasan `rakit` v0.5
 
-- `rakit` v0.4 menerima `["dasar"]`, `["jaga-grup"]`, dan `["dasar","jaga-grup"]`; kosong, duplikat, atau balok lain ditolak.
+- `rakit` v0.5 menerima `["dasar"]`, `["jaga-grup"]`, dan `["dasar","jaga-grup"]`; kosong, duplikat, atau balok lain ditolak.
 - Sampai dukungan v1.0 dibuat lewat rencana yang disetujui, bot musik belum bisa dirakit lewat MCP.
 - Jangan mengakali gate atau memakai `cargo build` langsung untuk artefak bot. Aturan keras 3 tetap berlaku.
 

@@ -36,6 +36,14 @@ pub struct Panel {
     pub dibuat: i64,
     pub berlaku_sampai: i64,
     pub status: String,
+    pub eksekutor: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Peringatan {
+    pub alasan: String,
+    pub waktu: i64,
+    pub eksekutor: String,
 }
 
 pub struct Simpanan {
@@ -55,14 +63,16 @@ CREATE TABLE IF NOT EXISTS panel (
     alasan TEXT NOT NULL,
     status TEXT NOT NULL,
     dibuat INTEGER NOT NULL,
-    berlaku_sampai INTEGER NOT NULL
+    berlaku_sampai INTEGER NOT NULL,
+    eksekutor TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS peringatan (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     guild TEXT NOT NULL,
     pengguna TEXT NOT NULL,
     alasan TEXT NOT NULL,
-    waktu INTEGER NOT NULL
+    waktu INTEGER NOT NULL,
+    eksekutor TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS panel_berlaku ON panel(status, berlaku_sampai);
 ";
@@ -71,6 +81,7 @@ impl Simpanan {
     pub fn buka(path: &Path, bot: &str) -> Result<Self, GalatGerbang> {
         let koneksi = Connection::open(path).map_err(|e| galat(bot, e))?;
         koneksi.execute_batch(SKEMA).map_err(|e| galat(bot, e))?;
+        migrasi(&koneksi).map_err(|e| galat(bot, e))?;
         Ok(Self {
             koneksi: Mutex::new(koneksi),
             bot: bot.to_owned(),
@@ -80,6 +91,7 @@ impl Simpanan {
     pub fn dalam_memori(bot: &str) -> Result<Self, GalatGerbang> {
         let koneksi = Connection::open_in_memory().map_err(|e| galat(bot, e))?;
         koneksi.execute_batch(SKEMA).map_err(|e| galat(bot, e))?;
+        migrasi(&koneksi).map_err(|e| galat(bot, e))?;
         Ok(Self {
             koneksi: Mutex::new(koneksi),
             bot: bot.to_owned(),
@@ -137,6 +149,7 @@ impl Simpanan {
                     dibuat: baris.get(8)?,
                     berlaku_sampai: baris.get(9)?,
                     status: baris.get(10)?,
+                    eksekutor: baris.get(11)?,
                 })
             })
             .map_err(|e| galat(&self.bot, e))?;
@@ -148,7 +161,7 @@ impl Simpanan {
     }
 
     const KOLOM_PANEL: &str =
-        "id, guild, kanal, pesan, target_pesan, target, pelapor, alasan, dibuat, berlaku_sampai, status";
+        "id, guild, kanal, pesan, target_pesan, target, pelapor, alasan, dibuat, berlaku_sampai, status, eksekutor";
 
     pub fn panel(&self, id: i64) -> Result<Option<Panel>, GalatGerbang> {
         let sql = format!("SELECT {} FROM panel WHERE id = ?1", Self::KOLOM_PANEL);
@@ -208,6 +221,17 @@ impl Simpanan {
         Ok(berubah == 1)
     }
 
+    pub fn tandai_eksekutor(&self, id: i64, eksekutor: &str) -> Result<(), GalatGerbang> {
+        let koneksi = self.koneksi()?;
+        koneksi
+            .execute(
+                "UPDATE panel SET eksekutor = ?2 WHERE id = ?1",
+                params![id, eksekutor],
+            )
+            .map_err(|e| galat(&self.bot, e))?;
+        Ok(())
+    }
+
     pub fn tandai_status(&self, id: i64, status: &str) -> Result<(), GalatGerbang> {
         if !matches!(status, STATUS_AKTIF | STATUS_SELESAI | STATUS_KEDALUWARSA) {
             return Err(GalatGerbang(KodeError::baru(
@@ -231,15 +255,45 @@ impl Simpanan {
         pengguna: &str,
         alasan: &str,
         waktu: i64,
+        eksekutor: &str,
     ) -> Result<(), GalatGerbang> {
         let koneksi = self.koneksi()?;
         koneksi
             .execute(
-                "INSERT INTO peringatan (guild, pengguna, alasan, waktu) VALUES (?1, ?2, ?3, ?4)",
-                params![guild, pengguna, alasan, waktu],
+                "INSERT INTO peringatan (guild, pengguna, alasan, waktu, eksekutor) \
+                 VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![guild, pengguna, alasan, waktu, eksekutor],
             )
             .map_err(|e| galat(&self.bot, e))?;
         Ok(())
+    }
+
+    pub fn daftar_peringatan(
+        &self,
+        guild: &str,
+        pengguna: &str,
+    ) -> Result<Vec<Peringatan>, GalatGerbang> {
+        let koneksi = self.koneksi()?;
+        let mut pernyataan = koneksi
+            .prepare(
+                "SELECT alasan, waktu, eksekutor FROM peringatan \
+                 WHERE guild = ?1 AND pengguna = ?2 ORDER BY id",
+            )
+            .map_err(|e| galat(&self.bot, e))?;
+        let baris = pernyataan
+            .query_map(params![guild, pengguna], |baris| {
+                Ok(Peringatan {
+                    alasan: baris.get(0)?,
+                    waktu: baris.get(1)?,
+                    eksekutor: baris.get(2)?,
+                })
+            })
+            .map_err(|e| galat(&self.bot, e))?;
+        let mut hasil = Vec::new();
+        for item in baris {
+            hasil.push(item.map_err(|e| galat(&self.bot, e))?);
+        }
+        Ok(hasil)
     }
 
     pub fn jumlah_peringatan(&self, guild: &str, pengguna: &str) -> Result<i64, GalatGerbang> {
@@ -252,6 +306,23 @@ impl Simpanan {
             )
             .map_err(|e| galat(&self.bot, e))
     }
+}
+
+fn migrasi(koneksi: &Connection) -> Result<(), rusqlite::Error> {
+    for (tabel, kolom) in [("panel", "eksekutor"), ("peringatan", "eksekutor")] {
+        let ada: bool = koneksi.query_row(
+            &format!("SELECT COUNT(*) FROM pragma_table_info('{tabel}') WHERE name = ?1"),
+            params![kolom],
+            |baris| baris.get::<_, i64>(0).map(|n| n > 0),
+        )?;
+        if !ada {
+            koneksi.execute(
+                &format!("ALTER TABLE {tabel} ADD COLUMN {kolom} TEXT NOT NULL DEFAULT ''"),
+                [],
+            )?;
+        }
+    }
+    Ok(())
 }
 
 fn galat(bot: &str, kesalahan: rusqlite::Error) -> GalatGerbang {

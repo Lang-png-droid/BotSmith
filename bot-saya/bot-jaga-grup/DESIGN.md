@@ -29,7 +29,9 @@ Angka batas kartu dan tombol wajib sama dengan `mesin-rust/inti/src/kartu.rs`.
 
 Masa aktif 300 detik; sapuan tiap 30 detik. Saat habis atau restart, kartu diubah dengan tombol nonaktif. Tidak ada ID Discord mentah di `custom_id`.
 
-Aturan kepemilikan aksi: hanya staf (peran dari `config.toml`) atau pemilik server yang boleh membuat laporan (`!lapor`) dan menekan tombol moderasi. Pengguna non-staf yang mengetik `!lapor` diabaikan tanpa balasan. Pelapor tidak boleh menekan tombol pada laporannya sendiri; tombol yang ditekan pihak lain ditolak dengan `E-0006`.
+Aturan kepemilikan aksi: hanya staf (peran dari `config.toml`) atau pemilik server yang boleh membuat laporan (`!lapor`), melihat riwayat peringatan (`!peringatan <id>`), dan menekan tombol moderasi. Pengguna non-staf diabaikan tanpa balasan. Pelapor tidak boleh menekan tombol pada laporannya sendiri; tombol yang ditekan pihak lain ditolak dengan `E-0006`.
+
+Tombol ke-5 `Batalkan` menandai panel selesai dengan hasil "Laporan dibatalkan". Kartu hasil menampilkan kolom `Eksekutor` berisi ID pengguna yang menekan tombol; peringatan menyimpan eksekutor di tabel `peringatan`. Alasan laporan dipakai sebagai alasan `tendang`/`blokir` ke Discord.
 
 ## Warna
 
@@ -42,7 +44,7 @@ Aturan kepemilikan aksi: hanya staf (peran dari `config.toml`) atau pemilik serv
 
 ## Data
 
-`bot-saya/bot-jaga-grup/data.sqlite` berisi tabel `panel` dan `peringatan`, diabaikan git.
+`bot-saya/bot-jaga-grup/data.sqlite` berisi tabel `panel` dan `peringatan` (keduanya punya kolom `eksekutor`; database lama dimigrasi otomatis dengan `ALTER TABLE ... ADD COLUMN`), diabaikan git.
 
 `bot-saya/bot-jaga-grup/config.toml` adalah data konfigurasi non-rahasia (diabaikan git), berisi satu atau lebih tabel `[[staff]]` dengan `id = "<role_id>"`. Contoh yang di-commit: `config.toml.example`. Tidak ada token atau rahasia di file ini.
 

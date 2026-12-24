@@ -1,6 +1,6 @@
-# Ekosistem Bot Rust — Spesifikasi Kanonik BotSmith v0.4
+# Ekosistem Bot Rust — Spesifikasi Kanonik BotSmith v0.5
 
-Dokumen ini adalah spesifikasi kanonik **BotSmith v0.4**. Sumber keputusan: transkrip grill di `arsip/transkrip-grill-botsmith.md` (arsip, bukan aturan), rencana audit yang disetujui, keputusan stabilisasi v0.3, dan keputusan kepemilikan aksi v0.4. Bila ada perbedaan, dokumen ini yang berlaku.
+Dokumen ini adalah spesifikasi kanonik **BotSmith v0.5**. Sumber keputusan: transkrip grill di `arsip/transkrip-grill-botsmith.md` (arsip, bukan aturan), rencana audit yang disetujui, keputusan stabilisasi v0.3, keputusan kepemilikan aksi v0.4, dan keputusan riwayat peringatan/eksekutor v0.5. Bila ada perbedaan, dokumen ini yang berlaku.
 
 ---
 
@@ -27,15 +27,15 @@ Kontrol memori dan CPU, cepat, dan biner ringan. Rust dipilih karena hasilnya te
 
 ### Batas aktif
 
-- v0.4 menyediakan **Perintah Dasar** (`bot-saya/bot-pertama/`) dan **Jaga Grup** (`bot-saya/bot-jaga-grup/`) dengan balok `dasar` dan `jaga-grup`, tanpa balok baru. v0.4 menambahkan kepemilikan aksi: tombol moderasi Jaga Grup hanya untuk staf atau pemilik server.
-- **Musik** (v1.0) ada di Roadmap, bukan target aktif; v0.4 hanya mencatat kontrak kepemilikan aksinya.
+- v0.5 menyediakan **Perintah Dasar** (`bot-saya/bot-pertama/`) dan **Jaga Grup** (`bot-saya/bot-jaga-grup/`) dengan balok `dasar` dan `jaga-grup`, tanpa balok baru. v0.5 menambahkan riwayat peringatan (`!peringatan`), tombol `Batalkan`, dan pencatatan eksekutor/alasan moderasi.
+- **Musik** (v1.0) ada di Roadmap, bukan target aktif; v0.5 hanya mempertahankan kontrak kepemilikan aksinya.
 - Kategori bot lain tidak dibangun sebelum ditetapkan sebagai versi aktif baru.
 
 ---
 
 ## Status & Versi Aktif
 
-**Versi aktif: BotSmith v0.4.** v0.4 adalah kepemilikan aksi: perilaku v0.3 dipertahankan, dengan tombol moderasi Jaga Grup hanya untuk staf (peran dari `config.toml`) atau pemilik server. v1.0 ada di bagian Roadmap dan bukan target aktif.
+**Versi aktif: BotSmith v0.5.** v0.5 menambah riwayat peringatan (`!peringatan <id>`), tombol `Batalkan` pada panel laporan, dan pencatatan eksekutor + alasan laporan untuk tendang/blokir; perilaku v0.4 (kepemilikan aksi) dipertahankan. v1.0 ada di bagian Roadmap dan bukan target aktif.
 
 ### Tabel versi (satu-satunya definisi versi)
 
@@ -44,8 +44,18 @@ Kontrol memori dan CPU, cepat, dan biner ringan. Rust dipilih karena hasilnya te
 | **v0.1** | Gudang `target-bersama/`, `mesin-rust/inti/`, `mesin-rust/balok-dasar/`, `mesin-rust/discord-tiruan/`, satu MCP dengan 4 tool, `.env` dua lapis, kartu emoji biasa, dokumen `PRD.md`/`DESIGN.md`/`AGENTS.md`, skills, cetakan dokumen, satu `bot-saya/bot-pertama/` | Membuktikan alur rencana → rakit → satpam → uji tiruan berjalan dan folder bot tetap kecil |
 | **v0.2** | Tambah `mesin-rust/balok-jaga-grup/`, data `SQLite` (`data.sqlite`), tombol interaktif yang mati saat bot nyala ulang, `bot-saya/bot-jaga-grup/` | Membuktikan bot bisa menyimpan data dan mengatur tombol dengan aman |
 | **v0.3** (selesai) | Stabilisasi v0.2: redaksi log lebih luas, klaim panel atomik, sapuan kedaluwarsa lanjut setelah galat, pembersihan panel gagal, dan konsistensi versi | Membuktikan perilaku v0.2 tetap aman saat log dan panel menghadapi kondisi gagal |
-| **v0.4** (aktif) | Kepemilikan aksi Jaga Grup: staf dari `config.toml` atau pemilik server saja yang boleh menekan tombol moderasi; kontrak tertulis voting pendengar untuk Musik v1.0 | Membuktikan tombol moderasi tidak bisa dipicu sembarang anggota, termasuk pelapor |
+| **v0.4** (selesai) | Kepemilikan aksi Jaga Grup: staf dari `config.toml` atau pemilik server saja yang boleh menekan tombol moderasi; kontrak tertulis voting pendengar untuk Musik v1.0 | Membuktikan tombol moderasi tidak bisa dipicu sembarang anggota, termasuk pelapor |
+| **v0.5** (aktif) | Riwayat peringatan `!peringatan <id>`, tombol `Batalkan` (tombol ke-5), pencatatan eksekutor di panel/peringatan, dan alasan laporan sebagai alasan tendang/blokir | Membuktikan data moderasi dapat ditelusuri (siapa, kapan, alasan) tanpa dependensi atau balok baru |
 | **v1.0** | Tambah `mesin-rust/balok-musik/`, cek alat suara luar saat nyala, tes file lagu mini (< 50 KB), ikon dan gambar buatan sendiri berukuran kecil | Ekosistem lengkap untuk 3 kategori utama |
+
+### Cakupan v0.5 — yang MASUK
+
+1. `!peringatan <id>` (hanya staf/pemilik server; pengguna lain diabaikan tanpa balasan) menampilkan kartu riwayat peringatan dari tabel `peringatan`: jumlah, daftar alasan, eksekutor, dan waktu. Input bukan ID angka atau di luar server → `E-0006`.
+2. Tombol `Batalkan` sebagai tombol ke-5 panel laporan (masih dalam `TOMBOL_MAKS` = 5), hanya untuk `pemilik aksi`; menandai panel selesai dengan hasil "Laporan dibatalkan" tanpa aksi moderasi.
+3. Eksekutor tombol disimpan di kolom `panel.eksekutor` dan ditampilkan di kartu hasil; peringatan menyimpan `eksekutor` di tabel `peringatan`.
+4. Alasan laporan dipakai sebagai alasan `tendang`/`blokir` ke Discord (parameter `alasan` pada `GerbangDiscord::tendang`/`blokir`).
+5. Migrasi otomatis SQLite untuk kolom `eksekutor` pada database lama (`ALTER TABLE ... ADD COLUMN` bila belum ada).
+6. Pelabelan versi v0.5 di dokumentasi, skill, dan kaki kartu; tidak ada dependensi atau balok baru.
 
 ### Cakupan v0.4 — yang MASUK
 
@@ -92,7 +102,7 @@ Kontrol memori dan CPU, cepat, dan biner ringan. Rust dipilih karena hasilnya te
 - **`pemilik aksi`** — pihak yang berhak menjalankan aksi. Untuk moderasi Jaga Grup: staf (peran dari `config.toml`) atau pemilik server. Untuk Musik v1.0: pemohon yang meminta lagu (skip/pause).
 - **`voting pendengar`** — permintaan anggota lain terhadap lagu yang sedang diputar di Musik v1.0, disampaikan lewat reaksi emoji; ambang dan jendela waktu ditetapkan di rencana v1.0.
 
-### Cakupan v0.2/v0.3/v0.4 — yang TIDAK MASUK
+### Cakupan v0.2–v0.5 — yang TIDAK MASUK
 
 - `mesin-rust/balok-musik/`
 - Ikon dan gambar buatan sendiri
@@ -102,7 +112,7 @@ Kontrol memori dan CPU, cepat, dan biner ringan. Rust dipilih karena hasilnya te
 
 ### Toolchain
 
-- Rust/Cargo **1.97.0**, target Windows saja untuk v0.4. Jangan klaim dukungan Linux/HP.
+- Rust/Cargo **1.97.0**, target Windows saja untuk v0.5. Jangan klaim dukungan Linux/HP.
 - Workspace root `Cargo.toml`:
 
 ```toml
@@ -166,11 +176,11 @@ Cargo membaca config dari cwd dan parent; path relatif dihitung dari parent dire
 7. **Kunci `.env` dua lapis:** `.env` + `.gitignore` + guard omp + `satpam`. Lihat bagian Keamanan.
 8. **Desain kartu:** satu cetakan baku dari `mesin-rust/inti/`; tiap bot hanya ganti warna tema. Warna tanda (berhasil/hati-hati/gagal) dikunci tetap.
 9. **Teks panjang:** dipotong rapi dengan `...`; detail error diumpetkan, kartu hanya menampilkan kode pendek.
-10. **Ikon/gambar:** v0.2–v0.4 hanya emoji biasa. Ikon/gambar sendiri masuk v1.0.
+10. **Ikon/gambar:** v0.2–v0.5 hanya emoji biasa. Ikon/gambar sendiri masuk v1.0.
 11. **Bentuk MCP:** satu aplikasi MCP dengan 4 tool.
-12. **Lingkungan kerja:** Windows dulu untuk v0.2–v0.4.
+12. **Lingkungan kerja:** Windows dulu untuk v0.2–v0.5.
 13. **Nama:** **BotSmith**.
-14. **Versi aktif:** v0.4. v1.0 adalah roadmap.
+14. **Versi aktif:** v0.5. v1.0 adalah roadmap.
 15. **Pemisahan tugas:** Skills = buku aturan untuk AI. MCP = tangan pelaksana (rakit, uji, satpam, jaga `.env`).
 
 ---
@@ -276,7 +286,7 @@ bot-saya/**/data.sqlite*
 
 1. Aturan approval dan `toolInterceptor` omp adalah **kebijakan agen, BUKAN sandbox OS**. Jangan menjanjikan jaminan tingkat OS.
 2. Aturan itu hanya mengikat agen omp yang memuat config proyek (`.omp/config.yml`), bukan manusia yang menjalankan perintah manual, bukan terminal biasa, bukan agen lain di luar omp.
-3. Jaminan tingkat OS butuh ACL/akun terpisah; itu di luar cakupan v0.2–v0.4.
+3. Jaminan tingkat OS butuh ACL/akun terpisah; itu di luar cakupan v0.2–v0.5.
 4. **Jangan menjalankan omp dari dalam folder bot** (`bot-saya/<bot>/`) karena omp memuat `.env` terdekat untuk kredensial provider. Jalankan omp dari root proyek.
 5. `tools.restrictedFolders` hanya memaksa prompt, bukan hard block; `bash.patterns` tidak mengubah `eval`, sehingga `tools.approval.eval: deny` wajib.
 6. Config enforcement omp di `.omp/config.yml`: `toolInterceptor.enabled: true` dengan dua rule — (a) blokir akses pola `.env` (kecuali `.env.example`) di semua tool; (b) blokir penulisan status persetujuan `disetujui` oleh tool tulis/edit/bash/eval. Ditambah `tools.approval.eval: deny`.
@@ -286,7 +296,7 @@ bot-saya/**/data.sqlite*
 
 - Front matter awal: `status: draf`, `approved_by: ""`, `approved_at: ""`.
 - Hanya pemilik proyek yang mengubah nilai `status` menjadi `disetujui`.
-- `approved_at` adalah metadata yang ditulis pemilik; v0.2–v0.4 tidak mensyaratkan format tertentu.
+- `approved_at` adalah metadata yang ditulis pemilik; v0.2–v0.5 tidak mensyaratkan format tertentu.
 - `satpam` dan `rakit` menolak bila `status != disetujui` atau `approved_by` kosong.
 
 ### Batas izin per balok
@@ -294,7 +304,7 @@ bot-saya/**/data.sqlite*
 | Balok | Izin maksimal | Izin dilarang |
 | :---- | :---- | :---- |
 | **Perintah Dasar** (v0.1) | Membaca perintah dan membalas pesan | Menghapus pesan, mengeluarkan anggota, mengubah aturan server |
-| **Jaga Grup** (v0.2, aktif di v0.3–v0.4) | Menghapus pesan pelanggar, memberi peringatan, mengeluarkan/memblokir anggota; **hanya staf (peran dari `config.toml`) atau pemilik server yang boleh menekan tombol moderasi** | Menghapus saluran utama, mengatur peran pemilik, mengubah pengaturan inti server |
+| **Jaga Grup** (v0.2, aktif di v0.3–v0.5) | Menghapus pesan pelanggar, memberi peringatan, mengeluarkan/memblokir anggota, melihat riwayat peringatan, membatalkan laporan; **hanya staf (peran dari `config.toml`) atau pemilik server yang boleh melapor dan menekan tombol moderasi** | Menghapus saluran utama, mengatur peran pemilik, mengubah pengaturan inti server |
 | **Musik** (v1.0, roadmap) | Masuk ruang suara dan memutar audio | Mengelola pesan, mengatur anggota, mengubah pengaturan server |
 
 Di Jaga Grup, laporan (`!lapor`) dan tombol moderasi hanya untuk staf (peran dari `config.toml`) atau pemilik server; pengguna non-staf yang mengetik `!lapor` diabaikan tanpa balasan. Pelapor tidak boleh menekan tombol pada laporannya sendiri. Bila `config.toml` hilang atau tidak valid saat fitur `jaga-grup` aktif, bot menolak nyala (`E-0007`).
@@ -361,7 +371,7 @@ Semua balok memakai satu cetakan kartu dari `mesin-rust/inti/`. Angka di bawah w
 | Hati-hati (peringatan) | `#FEE75C` |
 | Gagal (error) | `#ED4245` |
 
-Warna tema `#5865F2` dikunci tetap untuk semua bot di v0.2–v0.4 (bukan konfigurasi per bot); warna tanda juga dikunci tetap di semua bot.
+Warna tema `#5865F2` dikunci tetap untuk semua bot di v0.2–v0.5 (bukan konfigurasi per bot); warna tanda juga dikunci tetap di semua bot.
 
 ### Format kartu error
 
@@ -373,8 +383,8 @@ Warna tema `#5865F2` dikunci tetap untuk semua bot di v0.2–v0.4 (bukan konfigu
 ### Bentuk kartu
 
 1. Satu susunan baku: garis warna, judul, isi, kolom baris, catatan bawah (footer).
-2. v0.2–v0.4 memakai emoji biasa sebagai opsional (boleh dipakai, bukan wajib); tanpa ikon/gambar buatan sendiri.
-3. v0.2–v0.4 boleh memakai tombol interaktif (maksimal 5 per kartu, label maksimal 80, `custom_id` maksimal 100); tombol nonaktif setelah 300 detik atau saat bot nyala ulang.
+2. v0.2–v0.5 memakai emoji biasa sebagai opsional (boleh dipakai, bukan wajib); tanpa ikon/gambar buatan sendiri.
+3. v0.2–v0.5 boleh memakai tombol interaktif (maksimal 5 per kartu, label maksimal 80, `custom_id` maksimal 100); tombol nonaktif setelah 300 detik atau saat bot nyala ulang.
 
 ### Pemeriksaan wajib di `discord-tiruan`
 
@@ -464,9 +474,30 @@ Kriteria selesai v0.1 dan v0.2 dipindahkan ke `arsip/sejarah-versi.md`.
 
 ## Roadmap
 
-Roadmap bukan izin untuk membangun fitur yang belum aktif. Versi aktif tetap v0.4; v1.0 belum aktif sampai rencana v1.0 disetujui pemilik. Urutan versi setelah v0.1 adalah v0.2, v0.3, v0.4, lalu v1.0.
+Roadmap bukan izin untuk membangun fitur yang belum aktif. Versi aktif tetap v0.5; v1.0 belum aktif sampai rencana v1.0 disetujui pemilik. Urutan versi setelah v0.1 adalah v0.2, v0.3, v0.4, v0.5, lalu v1.0.
 
-### v0.4 — Kepemilikan Aksi (aktif)
+### v0.5 — Riwayat Peringatan & Eksekutor (aktif)
+
+Tujuan: data moderasi dapat ditelusuri — siapa yang menekan aksi, kapan, dan dengan alasan apa — plus riwayat peringatan dan tombol batal, tanpa dependensi atau balok baru.
+
+Cakupan:
+- `!peringatan <id>` hanya untuk staf/pemilik server; menampilkan kartu riwayat peringatan (jumlah, alasan, eksekutor, waktu).
+- Tombol ke-5 `Batalkan` pada panel laporan; hanya `pemilik aksi`; hasil "Laporan dibatalkan".
+- Kolom `eksekutor` di `panel` dan `peringatan` (dengan migrasi SQLite otomatis); kartu hasil menampilkan eksekutor.
+- `GerbangDiscord::tendang`/`blokir` menerima `alasan` dan meneruskannya ke Discord.
+- Pelabelan versi v0.5 di dokumentasi, skill, dan kaki kartu; tidak ada dependensi atau balok baru.
+
+Prasyarat mulai:
+- v0.4 selesai.
+
+Kriteria selesai:
+- `!peringatan`, `Batalkan`, eksekutor, dan alasan tendang/blokir berfungsi dan lolos uji tiruan.
+- Perilaku v0.4 (kepemilikan aksi, `E-0007`) tetap lolos uji tiruan dan uji asli; `cargo audit --deny warnings` lulus.
+- Tidak ada dependensi atau balok baru.
+
+Status: implementasi v0.5 selesai; hasil verifikasi dicatat di `README.md`.
+
+### v0.4 — Kepemilikan Aksi (selesai)
 
 Tujuan: memastikan tombol moderasi Jaga Grup hanya bisa ditekan oleh `pemilik aksi` yang sah (staf atau pemilik server), dan mencatat kontrak kepemilikan aksi Musik untuk v1.0.
 
@@ -520,7 +551,7 @@ Cakupan:
 - MCP: `rakit` diperluas untuk menerima balok `musik` (detail kombinasi ditetapkan di rencana v1.0); `satpam` memeriksa izin balok Musik sesuai tabel batas izin; `uji` mencakup uji tiruan musik dan uji asli.
 
 Prasyarat mulai:
-- v0.4 selesai (kriteria selesai terpenuhi).
+- v0.5 selesai (kriteria selesai terpenuhi).
 - Rencana v1.0 disetujui pemilik.
 - Dependensi `songbird` dan alat suara luar disetujui pemilik.
 
@@ -539,7 +570,8 @@ Kriteria selesai v0.1 dan v0.2 ada di `arsip/sejarah-versi.md`.
 1. v0.1 selesai (historis).
 2. v0.2: rencana disetujui → `rusqlite` disetujui → implementasi `balok-jaga-grup`, SQLite, tombol → MCP `rakit`/`satpam`/`uji` diperbarui → verifikasi → v0.2 aktif.
 3. v0.3 selesai: stabilisasi redaksi dan lifecycle panel → verifikasi → v0.3 selesai.
-4. v0.4 aktif: kepemilikan aksi Jaga Grup (`config.toml`, staf/pemilik server, `E-0007`) + kontrak voting pendengar Musik → verifikasi → v0.4 aktif.
-5. v1.0: rencana disetujui → `songbird` + alat suara luar disetujui → implementasi `balok-musik`, cek alat suara, tes file lagu mini, ikon/gambar → MCP diperbarui → verifikasi → v1.0 aktif.
+4. v0.4 selesai: kepemilikan aksi Jaga Grup (`config.toml`, staf/pemilik server, `E-0007`) + kontrak voting pendengar Musik → verifikasi → v0.4 selesai.
+5. v0.5 aktif: riwayat peringatan, tombol `Batalkan`, eksekutor, alasan tendang/blokir → verifikasi → v0.5 aktif.
+6. v1.0: rencana disetujui → `songbird` + alat suara luar disetujui → implementasi `balok-musik`, cek alat suara, tes file lagu mini, ikon/gambar → MCP diperbarui → verifikasi → v1.0 aktif.
 
 Gate tetap berlaku untuk setiap versi: pemilik menyetujui rencana dan dependensi baru; semua build lewat `rakit`; `satpam` sebelum `uji`; `uji(asli)` hanya setelah `satpam` dan `uji(tiruan)` lulus; agen dilarang menetapkan `status` menjadi `disetujui`.

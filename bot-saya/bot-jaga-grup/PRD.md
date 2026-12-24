@@ -2,7 +2,7 @@
 
 ## Ringkasan
 
-Bot contoh BotSmith v0.4. Memakai balok Perintah Dasar dan Jaga Grup. Data panel disimpan di `bot-saya/bot-jaga-grup/data.sqlite`. Kepemilikan aksi: tombol moderasi hanya untuk staf (peran dari `config.toml`) atau pemilik server.
+Bot contoh BotSmith v0.5. Memakai balok Perintah Dasar dan Jaga Grup. Data panel dan peringatan disimpan di `bot-saya/bot-jaga-grup/data.sqlite`. Kepemilikan aksi: laporan dan tombol moderasi hanya untuk staf (peran dari `config.toml`) atau pemilik server.
 
 ## Koneksi Discord
 
@@ -17,9 +17,10 @@ Bot contoh BotSmith v0.4. Memakai balok Perintah Dasar dan Jaga Grup. Data panel
 | :---- | :---- |
 | `ping`, `bantuan` | Perintah dasar v0.1. |
 | `jaga-grup` | Kartu panduan Jaga Grup. |
-| `lapor <alasan>` | Balas pesan anggota, lalu kirim kartu empat tombol. Hanya staf atau pemilik server; pengguna lain diabaikan tanpa balasan. |
+| `lapor <alasan>` | Balas pesan anggota, lalu kirim kartu lima tombol. Hanya staf atau pemilik server; pengguna lain diabaikan tanpa balasan. |
+| `peringatan <id>` | Tampilkan kartu riwayat peringatan anggota (jumlah, alasan, eksekutor, waktu). Hanya staf atau pemilik server; pengguna lain diabaikan tanpa balasan. |
 
-Tombol: `Peringatkan`, `Hapus pesan`, `Tendang`, `Blokir`. Hanya staf (peran dari `config.toml`) atau pemilik server yang boleh membuat laporan (`!lapor`) dan menekan tombol moderasi; pelapor tidak boleh menekan tombol pada laporannya sendiri, dan pengguna non-staf yang mengetik `!lapor` diabaikan tanpa balasan. Tombol aktif 300 detik dan dinonaktifkan saat bot restart.
+Tombol: `Peringatkan`, `Hapus pesan`, `Tendang`, `Blokir`, `Batalkan`. Hanya staf (peran dari `config.toml`) atau pemilik server yang boleh membuat laporan (`!lapor`), melihat riwayat peringatan (`!peringatan`), dan menekan tombol moderasi; pelapor tidak boleh menekan tombol pada laporannya sendiri, dan pengguna non-staf diabaikan tanpa balasan. Tombol aktif 300 detik dan dinonaktifkan saat bot restart. Kartu hasil menampilkan eksekutor; alasan laporan dipakai sebagai alasan tendang/blokir. `Batalkan` menutup panel dengan hasil "Laporan dibatalkan" tanpa aksi moderasi.
 
 ## Konfigurasi staff (`config.toml`)
 

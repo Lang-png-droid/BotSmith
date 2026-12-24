@@ -1,4 +1,4 @@
-//! Titik masuk bot contoh v0.4. Tanpa fitur, tidak ada balok yang aktif.
+//! Titik masuk bot contoh v0.5. Tanpa fitur, tidak ada balok yang aktif.
 
 #[cfg(any(feature = "dasar", feature = "jaga-grup"))]
 mod bot {
@@ -190,7 +190,7 @@ mod bot {
                 .map_err(|e| gagal("E-0001", "Gagal mengubah kartu", e.to_string()))
         }
 
-        fn tendang(&self, guild: &str, pengguna: &str) -> Result<(), GalatGerbang> {
+        fn tendang(&self, guild: &str, pengguna: &str, alasan: &str) -> Result<(), GalatGerbang> {
             let guild_id: GuildId = guild
                 .parse()
                 .map_err(|e| gagal("E-0001", "Gagal mengeluarkan anggota", format!("{e}")))?;
@@ -200,14 +200,13 @@ mod bot {
             let http = Arc::clone(&self.http);
             let hasil = tokio::task::block_in_place(|| {
                 self.handle.block_on(async move {
-                    http.kick_member(guild_id, pengguna_id, Some("BotSmith Jaga Grup"))
-                        .await
+                    http.kick_member(guild_id, pengguna_id, Some(alasan)).await
                 })
             });
             hasil.map_err(|e| gagal("E-0001", "Gagal mengeluarkan anggota", e.to_string()))
         }
 
-        fn blokir(&self, guild: &str, pengguna: &str) -> Result<(), GalatGerbang> {
+        fn blokir(&self, guild: &str, pengguna: &str, alasan: &str) -> Result<(), GalatGerbang> {
             let guild_id: GuildId = guild
                 .parse()
                 .map_err(|e| gagal("E-0001", "Gagal memblokir anggota", format!("{e}")))?;
@@ -217,8 +216,7 @@ mod bot {
             let http = Arc::clone(&self.http);
             let hasil = tokio::task::block_in_place(|| {
                 self.handle.block_on(async move {
-                    http.ban_user(guild_id, pengguna_id, 0, Some("BotSmith Jaga Grup"))
-                        .await
+                    http.ban_user(guild_id, pengguna_id, 0, Some(alasan)).await
                 })
             });
             hasil.map_err(|e| gagal("E-0001", "Gagal memblokir anggota", e.to_string()))

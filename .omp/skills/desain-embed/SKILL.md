@@ -27,7 +27,7 @@ Batas hard Discord: title 256, description 4096, field name 256, field value 102
 
 ## Warna
 
-- Tema bot: `#5865F2` — dikunci tetap untuk semua bot di v0.2–v0.4, bukan konfigurasi per bot
+- Tema bot: `#5865F2` — dikunci tetap untuk semua bot di v0.2–v0.5, bukan konfigurasi per bot
 - Berhasil: `#57F287`
 - Hati-hati: `#FEE75C`
 - Gagal: `#ED4245`
@@ -40,9 +40,10 @@ Warna tanda dikunci tetap; bot hanya mengganti warna tema.
 - Detail mentah ke `%LOCALAPPDATA%/BotSmith/logs/<bot>.log` setelah token/password di-redaksi.
 - Detail mentah **tidak pernah** masuk embed atau balasan MCP.
 
-## v0.4
+## v0.5
 
 - Emoji biasa opsional (boleh dipakai, bukan wajib). Tidak ada ikon/gambar kustom.
 - Tombol interaktif diizinkan: maksimal 5 per kartu, label maksimal 80, `custom_id` maksimal 100. Tombol mati setelah 300 detik atau saat bot nyala ulang.
-- Laporan (`!lapor`) dan tombol moderasi Jaga Grup hanya untuk staf (peran dari `config.toml`) atau pemilik server; pengguna non-staf yang mengetik `!lapor` diabaikan tanpa balasan; pelapor tidak boleh menekan tombol pada laporannya sendiri.
+- Laporan (`!lapor`), riwayat peringatan (`!peringatan <id>`), dan tombol moderasi Jaga Grup hanya untuk staf (peran dari `config.toml`) atau pemilik server; pengguna non-staf diabaikan tanpa balasan; pelapor tidak boleh menekan tombol pada laporannya sendiri.
+- Panel laporan memakai 5 tombol (`Peringatkan`, `Hapus pesan`, `Tendang`, `Blokir`, `Batalkan`); kartu hasil menampilkan eksekutor dan alasan laporan dipakai untuk tendang/blokir.
 - Jangan membuat susunan kartu baru per perintah; jangan mengubah angka batas di tempat lain.

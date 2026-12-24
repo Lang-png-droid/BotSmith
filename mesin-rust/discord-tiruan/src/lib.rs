@@ -22,10 +22,12 @@ pub enum Panggilan {
     Tendang {
         guild: String,
         pengguna: String,
+        alasan: String,
     },
     Blokir {
         guild: String,
         pengguna: String,
+        alasan: String,
     },
 }
 
@@ -96,24 +98,26 @@ impl GerbangDiscord for GerbangTiruan {
         Ok(())
     }
 
-    fn tendang(&self, guild: &str, pengguna: &str) -> Result<(), GalatGerbang> {
+    fn tendang(&self, guild: &str, pengguna: &str, alasan: &str) -> Result<(), GalatGerbang> {
         if let Some(galat) = self.gagal.lock().unwrap().clone() {
             return Err(galat);
         }
         self.rekam(Panggilan::Tendang {
             guild: guild.to_owned(),
             pengguna: pengguna.to_owned(),
+            alasan: alasan.to_owned(),
         });
         Ok(())
     }
 
-    fn blokir(&self, guild: &str, pengguna: &str) -> Result<(), GalatGerbang> {
+    fn blokir(&self, guild: &str, pengguna: &str, alasan: &str) -> Result<(), GalatGerbang> {
         if let Some(galat) = self.gagal.lock().unwrap().clone() {
             return Err(galat);
         }
         self.rekam(Panggilan::Blokir {
             guild: guild.to_owned(),
             pengguna: pengguna.to_owned(),
+            alasan: alasan.to_owned(),
         });
         Ok(())
     }

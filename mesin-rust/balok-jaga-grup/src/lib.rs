@@ -9,15 +9,17 @@ use botsmith_inti::{
     GalatGerbang, GayaTombol, GerbangDiscord, Kartu, KodeError, Status, Tombol, NILAI_KOLOM_MAKS,
 };
 
-pub use simpanan::{Panel, PanelBaru, Simpanan, STATUS_AKTIF, STATUS_KEDALUWARSA, STATUS_SELESAI};
+pub use simpanan::{
+    Panel, PanelBaru, Peringatan, Simpanan, STATUS_AKTIF, STATUS_KEDALUWARSA, STATUS_SELESAI,
+};
 
 pub const BALOK_AKTIF: &[&str] = &["jaga-grup"];
 pub const AWAL_ID: &str = "jg:";
-pub const TOMBOL_AKSI: [&str; 4] = ["peringatkan", "hapus", "tendang", "blokir"];
+pub const TOMBOL_AKSI: [&str; 5] = ["peringatkan", "hapus", "tendang", "blokir", "batalkan"];
 pub const MASA_TOMBOL_DETIK: i64 = 300;
 pub const SAPUAN_DETIK: u64 = 30;
 
-const KAKI: &str = "BotSmith v0.4";
+const KAKI: &str = "BotSmith v0.5";
 const TANPA_ALASAN: &str = "Tanpa alasan";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -52,6 +54,43 @@ pub enum Hasil {
     TidakDikenal,
 }
 
+pub fn kartu_peringatan(target: &str, peringatan: &[Peringatan]) -> Kartu {
+    let jumlah = peringatan.len();
+    if jumlah == 0 {
+        return Kartu::baru(
+            Status::Tema,
+            "Riwayat Peringatan",
+            format!("Belum ada peringatan untuk {target} di server ini."),
+        )
+        .dengan_kaki(KAKI)
+        .siap()
+        .expect("kartu peringatan selalu sah");
+    }
+    let daftar: Vec<String> = peringatan
+        .iter()
+        .enumerate()
+        .map(|(i, p)| {
+            let alasan = botsmith_inti::potong(&p.alasan, 60);
+            let eksekutor = if p.eksekutor.is_empty() {
+                "tidak diketahui".to_owned()
+            } else {
+                p.eksekutor.clone()
+            };
+            format!("{}. {} (oleh {}, {})", i + 1, alasan, eksekutor, p.waktu)
+        })
+        .collect();
+    let ringkas = botsmith_inti::potong(&daftar.join("\n"), 900);
+    Kartu::baru(
+        Status::Peringatan,
+        "Riwayat Peringatan",
+        format!("{target} memiliki {jumlah} peringatan."),
+    )
+    .tambah_kolom("Daftar", ringkas)
+    .dengan_kaki(KAKI)
+    .siap()
+    .expect("kartu peringatan selalu sah")
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HasilTombol {
     Selesai { kartu: Kartu },
@@ -76,6 +115,10 @@ pub fn kartu_panduan() -> Kartu {
     .tambah_kolom(
         "tombol",
         "Hanya staf atau pemilik server yang boleh melapor dan menekan; aktif 300 detik.",
+    )
+    .tambah_kolom(
+        "peringatan",
+        "Ketik !peringatan <id> untuk melihat riwayat peringatan.",
     )
     .dengan_kaki(KAKI)
     .siap()
@@ -106,6 +149,27 @@ pub fn jalankan(
 
     let kartu = match kata {
         "jaga-grup" => kartu_panduan(),
+        "peringatan" => {
+            if !konteks.pemilik_aksi {
+                return Ok(Hasil::TidakDikenal);
+            }
+            if konteks.guild.is_empty() {
+                kartu_gagal("Perintah hanya di server")
+            } else {
+                let target = perintah
+                    .split_whitespace()
+                    .nth(1)
+                    .unwrap_or("")
+                    .trim()
+                    .to_owned();
+                if target.is_empty() || !target.bytes().all(|b| b.is_ascii_digit()) {
+                    kartu_gagal("Sebutkan ID anggota")
+                } else {
+                    let daftar = simpanan.daftar_peringatan(&konteks.guild, &target)?;
+                    kartu_peringatan(&target, &daftar)
+                }
+            }
+        }
         "lapor" => {
             if !konteks.pemilik_aksi {
                 return Ok(Hasil::TidakDikenal);
@@ -196,6 +260,7 @@ pub fn tangani_tombol(
     if !simpanan.klaim_panel(id)? {
         return tidak_aktif();
     }
+    simpanan.tandai_eksekutor(id, &interaksi.pengguna)?;
 
     match aksi {
         "peringatkan" => {
@@ -204,26 +269,34 @@ pub fn tangani_tombol(
                 &panel.target,
                 &panel.alasan,
                 interaksi.sekarang,
+                &interaksi.pengguna,
             )?;
             let jumlah = simpanan.jumlah_peringatan(&panel.guild, &panel.target)?;
             selesaikan(
                 simpanan,
                 &panel,
                 &format!("Peringatan ke-{jumlah} tercatat"),
+                &interaksi.pengguna,
             )
         }
         "hapus" => {
             gerbang.hapus_pesan(&panel.kanal, &panel.target_pesan)?;
-            selesaikan(simpanan, &panel, "Pesan pelanggar dihapus")
+            selesaikan(
+                simpanan,
+                &panel,
+                "Pesan pelanggar dihapus",
+                &interaksi.pengguna,
+            )
         }
         "tendang" => {
-            gerbang.tendang(&panel.guild, &panel.target)?;
-            selesaikan(simpanan, &panel, "Anggota dikeluarkan")
+            gerbang.tendang(&panel.guild, &panel.target, &panel.alasan)?;
+            selesaikan(simpanan, &panel, "Anggota dikeluarkan", &interaksi.pengguna)
         }
         "blokir" => {
-            gerbang.blokir(&panel.guild, &panel.target)?;
-            selesaikan(simpanan, &panel, "Anggota diblokir")
+            gerbang.blokir(&panel.guild, &panel.target, &panel.alasan)?;
+            selesaikan(simpanan, &panel, "Anggota diblokir", &interaksi.pengguna)
         }
+        "batalkan" => selesaikan(simpanan, &panel, "Laporan dibatalkan", &interaksi.pengguna),
         _ => Ok(HasilTombol::Ditolak {
             kartu: kartu_gagal("Tombol tidak dikenal"),
         }),
@@ -234,10 +307,11 @@ fn selesaikan(
     simpanan: &Simpanan,
     panel: &Panel,
     pesan: &str,
+    eksekutor: &str,
 ) -> Result<HasilTombol, GalatGerbang> {
     simpanan.tandai_status(panel.id, STATUS_SELESAI)?;
     Ok(HasilTombol::Selesai {
-        kartu: kartu_hasil(panel, pesan),
+        kartu: kartu_hasil_eksekutor(panel, pesan, eksekutor),
     })
 }
 
@@ -316,6 +390,20 @@ fn kartu_hasil(panel: &Panel, hasil: &str) -> Kartu {
     )
 }
 
+fn kartu_hasil_eksekutor(panel: &Panel, hasil: &str, eksekutor: &str) -> Kartu {
+    let mut kartu = kartu_panel(
+        panel.id,
+        &panel.target,
+        &panel.pelapor,
+        &panel.alasan,
+        Some(hasil),
+    );
+    if !eksekutor.is_empty() {
+        kartu = kartu.tambah_kolom("Eksekutor", eksekutor);
+    }
+    kartu
+}
+
 fn kartu_panel(id: i64, target: &str, pelapor: &str, alasan: &str, hasil: Option<&str>) -> Kartu {
     let mut kartu = Kartu::baru(
         Status::Peringatan,
@@ -334,8 +422,15 @@ fn kartu_panel(id: i64, target: &str, pelapor: &str, alasan: &str, hasil: Option
         GayaTombol::Bahaya,
         GayaTombol::Bahaya,
         GayaTombol::Bahaya,
+        GayaTombol::Sekunder,
     ];
-    let label = ["Peringatkan", "Hapus pesan", "Tendang", "Blokir"];
+    let label = [
+        "Peringatkan",
+        "Hapus pesan",
+        "Tendang",
+        "Blokir",
+        "Batalkan",
+    ];
     let tombol: Vec<Tombol> = TOMBOL_AKSI
         .iter()
         .zip(label.into_iter())
@@ -369,5 +464,6 @@ fn panel_contoh() -> Panel {
         dibuat: 0,
         berlaku_sampai: MASA_TOMBOL_DETIK,
         status: STATUS_AKTIF.to_owned(),
+        eksekutor: String::new(),
     }
 }
